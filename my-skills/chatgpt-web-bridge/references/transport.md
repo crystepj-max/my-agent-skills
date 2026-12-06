@@ -34,3 +34,12 @@
 `image`：等待生成完成（停止按钮消失、约定数量的图片全部渲染完成），用页面自带的下载/保存动作把图片存入任务文件约定的目录；页面提供复制图片或另存动作时同样恰好使用一次。保存后立即运行格式校验。
 
 遇到登录、CAPTCHA、速率限制、异常活动、账号受限、权限、控件歧义或选择器漂移状态即停止，不得绕过。
+
+## host-browser-use 为 IAB 后端时的触发约束
+
+宿主内置浏览器是 IAB 类型（如 ZCode 内置浏览器）时，`locator.fill()` 走真实文本注入管线可以正常填充，但触发与回收控件遵守以下约束（2026-10-18 实验证实）：
+
+- 禁用 locator `.click()` 触发 Send 或 Copy：该后端的点击 actionability 普遍超时且不派发任何事件；`force` 点击同样不可用。
+- 禁用 Enter / Meta+Enter 键盘发送：键盘事件要求 IAB 窗口是 key window，且不产生编辑管线事件；失效时可能清空草稿而不提交。
+- 可靠路径：先消除弹层遮挡（点击页面中部空白处；注意左上角常有模式切换按钮，勿用 (20,20) 一类角落坐标），随后在一切影响布局的动作之后重新取 Send/Copy 的 CSS 视口坐标——`getBoundingClientRect()`（必要时先 `scrollIntoView()` 处理行溢出把按钮带回视口）或重新 `get_visible_dom()`；禁止用截图视觉坐标换算（DPR 缩放不一致）。用 `document.elementFromPoint(cx, cy).closest('button[aria-label="..."]')` 预检命中后，`dom_cua.click({ node_id })` 或 `cua.click({ x, y })` 产生可信 OS 事件。
+- 点击后以用户消息出现在会话、URL 变化或 Stop 按钮出现确认，恰好一次；状态不确定即终局阻塞并请人工点击。人工点击与 cua 点击同为可信 OS 事件，是等价兜底。

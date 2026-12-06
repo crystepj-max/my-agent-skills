@@ -33,6 +33,23 @@ agent_created: true
 - **配置更改没有生效**：检查当前配置来源是否由订阅或客户端管理、保存位置和生效状态。若需要重启，优先使用客户端正常退出/启动流程；不要自动修改订阅、调用热重载 API 或强杀进程。
 - **只有应用失败**：确认应用实际使用的代理配置和进程状态。若确需重启应用，先保存用户工作并只退出该应用；不要根据应用名称猜测它的进程架构。
 
+## Codex CLI 专属陷阱（0.17x）
+
+症状：`codex exec` 每次先报 `ERROR codex_api::endpoint::responses_websocket: failed to connect to Responses WebSocket`，之后才降级成功；IDE / DSH codex subagent 表现为「总是连不上」。
+
+两个叠加原因：
+
+1. `~/.codex/config.toml` 里 `[model_providers.*] supports_websockets = true` —— 每次请求先试 WebSocket，大陆网络下握手必挂。
+2. `[network_proxy] proxy_url = "http://127.0.0.1:7890"` 是**旧字段**，0.172.0 起静默忽略（启动警告 `network_proxy is ignored. Use [features.network_proxy] or [permissions.<name>.network]`）。用户以为走代理，实际是直连。
+
+修复顺序（改前 `cp config.toml config.toml.bak-$(date +%Y%m%d-%H%M%S)`）：
+
+1. `supports_websockets = false` → 强制 HTTP/SSE，WS 报错立即消失。
+2. **不要**把 `[network_proxy]` 直接改写成 `[features.network_proxy]`：本机实测迁移后代理真正生效，反而新增 `codex_models_manager::manager: failed to refresh available models: request timed out`。先测直连 `curl -s -m 10 --noproxy '*' -o /dev/null -w '%{http_code}' https://api.openai.com/v1/models`，返回 401 即直连可用，整段删掉代理配置最快。
+3. 验证标准：`codex exec --skip-git-repo-check "reply PONG"` 退出码 0，且 `grep -ci error <log>` 为 0。
+
+`disable_response_storage` 在 0.17x 同样被忽略，属无害警告，别顺手删业务配置。修复对复用同一 config 的 DSH `@deepseek-ai/dsh-subagent-codex` 一并生效。
+
 ## 完成标准
 
 报告已确认的故障层、支持判断的观察值、执行过的检查、任何改动及其回退方式，以及尚未验证的可能性。只有复现请求在相同条件下稳定通过后，才报告故障已修复；单次成功不能证明所有节点或网络都稳定。

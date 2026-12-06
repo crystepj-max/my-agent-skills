@@ -100,7 +100,13 @@ TOKEN="$("$PY" -c "
 import json,sys
 try:
     d=json.load(open('$TOKEN_FILE'))
-    print(d.get('access_token') or d.get('token') or '')
+    tok = d.get('access_token') or d.get('token') or ''
+    if not tok:
+        # cnb CLI 2026-10 起把凭据移到 auths.<host>.access_token（token 文件新格式）
+        for v in (d.get('auths') or {}).values():
+            if isinstance(v, dict) and v.get('access_token'):
+                tok = v['access_token']; break
+    print(tok)
 except Exception as e:
     sys.stderr.write('token 解析失败: %s\n' % e); sys.exit(1)
 ")" || { echo "❌ token 解析失败" >&2; exit 1; }
