@@ -41,7 +41,7 @@
 | 3 | `clashx-openai-sse-debug` | 排查 ClashX（ClashX Pro）代理导致 OpenAI 或 API 流式 SSE 连接中断的问题：Codex 桌面端连不上、stream closed before response.completed、SSE 断连、macOS 上 ClashX 规则模式或全局模式下 OpenAI 流式失败。覆盖 ClashX 控制 API、热重载导致 DNS 崩溃的坑、验证 OpenAI 必须走代理、节点选择、SSE 稳定性测试。 | — | — | 用户级 | 平台内置 |
 | 4 | `cnb-git` | 封装 CNB 代码平台的 Git 操作；按实际 upstream remote 与服务端分支 fetch/pull，凭据仅发往 CNB URL，保留锁并明确传播 clone/fetch/pull 失败。 | — | — | 用户级 | 2026-10-15 |
 | 5 | `cnb-push` | 把本地 Git 仓库推送至 CNB；区分已有仓库更新和首次上传，并说明 --all 与 --set-default 的实际范围。 | — | — | 用户级 | 2026-10-15 |
-| 6 | `dsh-source-upgrade` | 按当前 DeepSeek Harness 源码与运行现场升级；将源码升级、单独重启和配置对齐分别处理，并保留真实版本、LLM 与隔离网页验证要求。 | — | — | 用户级 | 2026-10-15 |
+| 6 | `dsh-source-upgrade` | 按当前 DeepSeek Harness 源码与运行现场升级；将源码升级、单独重启和配置对齐分别处理，并保留真实版本、LLM 与隔离网页验证要求。另含 Windows 从源码升级与桌面端启动实战参考：tarball 取源码、pnpm 10.x 空目录回归规避、unconfig-core Windows 补丁、构建 NODE_OPTIONS 清空、三入口版本校验、新版 prepare:primary-runtime CLI、Electron 直启与 CDP 验收；历史版本、路径与参数均须按当前证据核实。 | — | — | 用户级 | 2026-12-06 |
 | 7 | `dsh-web-access-recovery` | 按当前 DeepSeek Harness 认证、服务与日志证据恢复网页访问；保护 token/cookie，不把旧端口、令牌期限或后台能力当作现行事实。 | — | — | 用户级 | 2026-10-15 |
 | 8 | `duplicate-cli-unify` | 当同一个命令行工具（如 Claude Code、Codex 或任何 npm/node 类 CLI）被多个包管理器重复安装时使用——最常见的是 nvm 全局安装与 Homebrew 安装并存，导致版本混乱、残留旧副本、或自动更新静默写入错误路径。提供检测、分析、决策、修复的完整流程，把工具统一到单一安装源。 | — | — | 用户级 | 平台内置 |
 | 9 | `workspace-convergence-audit` | 只读审计多 worktree 与独立分支并形成报告；尊重原请求已授权的清理边界，对未知归属和唯一资产保留并报告。 | — | — | 用户级 | 2026-10-15 |

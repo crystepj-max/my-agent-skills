@@ -4,6 +4,7 @@
 
 | 日期 | 项目结构与治理 | Skill 修订/迁移 | 依据/证据 |
 |---|---|---|---|
+| 2026-12-06 | 无结构变化；`dsh-source-upgrade` 的人读中文描述同步补充实战覆盖点。 | `dsh-source-upgrade` 合并保留原治理框架（目标分路、现状核对、重启/配置对齐、故障模式、完成说明），新增「Windows 源码升级实战参考」章节：gh-proxy tarball、pnpm 10.x 回归规避、unconfig-core 补丁、构建 NODE_OPTIONS 清空、三入口校验、`prepare:primary-runtime` 新版 CLI、Electron 直启与 CDP 验收；全部标注为历史线索、须按当前证据核实。 | 本次本地用户级 skill 与仓库治理版合并；升级报告 `D:/workspace/_dsh-artifacts-2026-12-06/DSH升级报告-0.2.3-alpha.4.md`。 |
 | 2026-10-18 | 新增 1 项 `first-party/global/active` 登记；策略合计 143 项、第一方维护 128 项，`reference_copies` 仍为 105 条，人读总表按脚本重新生成。 | 入池 `research-report-generator`：按五条铁律输出 8 章节用户调研报告并套用内置 HTML 模板；纯 prompt 与模板资产，无脚本、网络与凭据依赖。 | `a0f9721`（CNB 合并请求 #3）；本地按仓库算法复核指纹 `51275c7e…` 与目录内容一致。 |
 | 2026-10-17 | 将此前暂缓的 5 项登记为 `first-party/global/active`，并为每项保留一份带指纹的原版只读 reference；维护源与旧参考分开恢复。 | 修订并纳入 `improve-codebase-architecture`、`prototype`、`pr`、`retro`、`setup-pre-commit` 五个完整包；架构审阅默认给出有证据的设计建议，仅按明确实施请求进入实现。 | 五项维护源、原版 SHA-256 与本轮策略/来源记录；四项已审阅提交 `af24122`、`4acfdfa`、`02ef22c`、`651f9ac`。 |
 | 2026-10-17 | 人读目录重整：总表改名为 `skills-summary.md`；中文描述、来源档案、重要修订拆到 `inventory/skills/`，总表从机器 JSON 生成。 | 来源登记版式优化，并补录此前可查的结构与 Skill 更新里程碑。 | 本轮目录与文档修订 |
