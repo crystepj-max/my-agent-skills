@@ -45,16 +45,6 @@
       ]
     },
     {
-      "name": "agnes-ai-generation-skill",
-      "state": "retired",
-      "scope": "global",
-      "source": "~/.local/share/agent-skills/retired/20261016/agnes-ai-generation-skill",
-      "origin": "first-party",
-      "accepted_fingerprints": [
-        "84d7feba4f29291251861166eda012875b768e4d15344af8a843ffd694dddb33"
-      ]
-    },
-    {
       "name": "ask-matt",
       "state": "active",
       "scope": "global",
@@ -1589,6 +1579,17 @@
         "9b0bdf76e604912088b6242f3d390c34a79741d04d85196e834b2471912121ae",
         "cad43acb2e24504b7ba60aafebbf945fcfe4ae34bfac31b65ae2b715665d2e95"
       ]
+    },
+    {
+      "name": "reverse-engineer-anything",
+      "state": "transition",
+      "scope": "global",
+      "source": "~/.zcode/skills/reverse-engineer-anything",
+      "origin": "third-party",
+      "accepted_fingerprints": [
+        "d91208a384861c46774e5705347fbb7d775dde898fcfedcb3940447630b032f5"
+      ],
+      "note": "2026-10-19 通过 npx rea-agents@6.7.0 setup --client zcode 安装；上游 https://github.com/morluto/rea（MIT），skill version 42、207 tools，MCP 注册在 ~/.zcode/cli/config.json。上游 SKILL.md 含内容哈希自校验：改写 description 会使 rea doctor --skill 报 stale 并要求重装，故保留英文原文；中文描述只记录在 inventory/skills/descriptions-zh.md。原生二进制分析需另配 Hopper/Ghidra/IDA。"
     }
   ],
   "reference_copies": [
@@ -1621,20 +1622,6 @@
       "provenance": {
         "installed_snapshot_sha256": "31d5ed85193140d631e45bfb76951cdafba16ad5c1653e0661d0ac6d13de04ad",
         "source_correction": "inventory/skills/descriptions-zh.md identifies this package as locally authored; prior third-party registry attribution is a conflict."
-      }
-    },
-    {
-      "name": "agnes-ai-generation-skill",
-      "maps_to": "agnes-ai-generation-skill",
-      "source": "~/.agents/skills/agnes-ai-generation-skill",
-      "destination": "~/.local/share/agent-skills/references/agnes-ai-generation-skill",
-      "fingerprint": "57f727a07ca3aa4ad1b7a7e8ac02ecb615e4a093606891c4ecc257a399467d3a",
-      "origin": "installed-snapshot",
-      "prior_registry_origin": "third-party",
-      "provenance": {
-        "installed_snapshot_sha256": "57f727a07ca3aa4ad1b7a7e8ac02ecb615e4a093606891c4ecc257a399467d3a",
-        "source_note": "inventory/skills/descriptions-zh.md 记录 GitHub Yacey/agnes-ai-generation-skill。",
-        "inventory_source_record": "[github.com/Yacey/agnes-ai-generation-skill](https://github.com/Yacey/agnes-ai-generation-skill)"
       }
     },
     {

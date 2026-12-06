@@ -14,14 +14,14 @@
 
 ## 登记概况
 
-共 **144** 项：第一方维护 **128** 项，第三方来源 **16** 项。
+共 **144** 项：第一方维护 **127** 项，第三方来源 **17** 项。
 
 | 状态 | 数量 |
 |---|---:|
 | 启用 | 123 |
-| 迁移中 | 1 |
+| 迁移中 | 2 |
 | 仅参考 | 12 |
-| 已退役 | 8 |
+| 已退役 | 7 |
 
 | 使用范围 | 数量 |
 |---|---:|
@@ -38,7 +38,6 @@
 |---|---|---|---|---|---|---|
 | `agent-cli-tool-residue-purge` | 第一方维护 | 启用 | `global` | `my-skills/agent-cli-tool-residue-purge` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `agent-skill-bridge` | 第一方维护 | 启用 | `global` | `my-skills/agent-skill-bridge` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
-| `agnes-ai-generation-skill` | 第一方维护 | 已退役 | `global` | `~/.local/share/agent-skills/retired/20261016/agnes-ai-generation-skill` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `ask-matt` | 第一方维护 | 启用 | `global` | `my-skills/ask-matt` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `baoyu-comic` | 第一方维护 | 启用 | `presentations` | `project:presentations/.agents/skills/baoyu-comic` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `baoyu-image-gen` | 第一方维护 | 启用 | `presentations` | `project:presentations/.agents/skills/baoyu-image-gen` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
@@ -146,6 +145,7 @@
 | `research-report-generator` | 第一方维护 | 启用 | `global` | `my-skills/research-report-generator` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `resolving-merge-conflicts` | 第三方来源 | 已退役 | `global` | `~/.local/share/agent-skills/retired/resolving-merge-conflicts` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `retro` | 第一方维护 | 启用 | `global` | `my-skills/retro` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
+| `reverse-engineer-anything` | 第三方来源 | 迁移中 | `global` | `~/.zcode/skills/reverse-engineer-anything` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `scaffold-exercises` | 第一方维护 | 启用 | `global` | `my-skills/scaffold-exercises` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `setup-matt-pocock-skills` | 第一方维护 | 启用 | `global` | `my-skills/setup-matt-pocock-skills` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `setup-pre-commit` | 第一方维护 | 启用 | `global` | `my-skills/setup-pre-commit` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |

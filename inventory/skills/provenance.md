@@ -24,7 +24,6 @@
 |---|---|---|---|
 | `agent-cli-tool-residue-purge` | `my-skills/agent-cli-tool-residue-purge` | 按确认结果：无可靠第三方参考源，作为第一方维护 | 无已确认外部参考 |
 | `agent-skill-bridge` | `my-skills/agent-skill-bridge` | 来源尚未确证；登记维护源不构成原创声明 | 未确证外部参考版本 |
-| `agnes-ai-generation-skill` | `~/.local/share/agent-skills/retired/20261016/agnes-ai-generation-skill` | 历史来源清单：[github.com/Yacey/agnes-ai-generation-skill](https://github.com/Yacey/agnes-ai-generation-skill)；inventory/skills/descriptions-zh.md 记录 GitHub Yacey/agnes-ai-generation-skill。 | 见出处/作者线索；固定版本与获取日期未登记 |
 | `ask-matt` | `my-skills/ask-matt` | 旧来源表线索：[仓库/来源](https://github.com/mattpocock/skills)（历史归属，非作者结论） | 见出处/作者线索；固定版本与获取日期未登记 |
 | `baoyu-comic` | `project:presentations/.agents/skills/baoyu-comic` | [登记来源链接](https://github.com/JimLiu/baoyu-skills#baoyu-comic) | 见出处/作者线索；固定版本与获取日期未登记 |
 | `baoyu-image-gen` | `project:presentations/.agents/skills/baoyu-image-gen` | [登记来源链接](https://github.com/JimLiu/baoyu-skills#baoyu-image-gen)；来源说明：原 SKILL.md 的 homepage 指向 JimLiu/baoyu-skills；inventory/skills/descriptions-zh.md 将来源列为平台内置。并存记录，不推断安装来源。 | 见出处/作者线索；固定版本与获取日期未登记 |
@@ -171,7 +170,6 @@
 |---|---|---|
 | `agent-cli-tool-residue-purge` | 未记录 | 未记录 |
 | `agent-skill-bridge` | 2026-08-12 | 2026-10-10 |
-| `agnes-ai-generation-skill` | 未记录 | 未记录 |
 | `ask-matt` | 未记录 | 未记录 |
 | `baoyu-comic` | 未记录 | 未记录 |
 | `baoyu-image-gen` | 未记录 | 未记录 |
@@ -319,12 +317,11 @@
 
 本表保留已登记维护来源、范围与原件参考线索；当前状态以正式策略和 [Skills 总览](../skills-summary.md) 为准。历史来源/能力表反映当时公共池记录，不作为现行分发状态。此前暂缓的 5 项现已作为第一方维护源登记；各自旧安装快照另存为只读 reference，不作为执行入口。
 
-「正式维护源」和「原件参考」是不同路径：维护源由正式登记表确定，不等同于原作者/原创声明；原安装快照仅用于历史保留和只读比较，不作为现行入口。上游列只呈现可追溯的来源线索；有来源冲突或未确认时按说明保留，不补造作者和仓库。远端 `main` 的基线为 137 项策略与 100 条 reference；本候选新增 5 项 `first-party/global/active` 登记及 5 条原版 reference，合计 142 项与 105 条，原 137 条登记和 100 条 reference 均保留。候选恢复与入口验证只在隔离临时 HOME 中进行；没有对真实 HOME 执行 `apply`。新会话可见性、真实业务行为、Windows 恢复与用户验收仍未验证。2026-10-18 追加 `research-report-generator` 一项 `first-party/global/active` 登记，策略合计 143 项、第一方维护 128 项，`reference_copies` 仍为 105 条。
+「正式维护源」和「原件参考」是不同路径：维护源由正式登记表确定，不等同于原作者/原创声明；原安装快照仅用于历史保留和只读比较，不作为现行入口。上游列只呈现可追溯的来源线索；有来源冲突或未确认时按说明保留，不补造作者和仓库。远端 `main` 的基线为 137 项策略与 100 条 reference；本候选新增 5 项 `first-party/global/active` 登记及 5 条原版 reference，合计 142 项与 105 条，原 137 条登记和 100 条 reference 均保留。候选恢复与入口验证只在隔离临时 HOME 中进行；没有对真实 HOME 执行 `apply`。新会话可见性、真实业务行为、Windows 恢复与用户验收仍未验证。2026-10-18 追加 `research-report-generator` 一项 `first-party/global/active` 登记，策略合计 143 项、第一方维护 128 项，`reference_copies` 仍为 105 条。2026-10-19 追加第三方过渡技能 `reverse-engineer-anything` 后，策略合计 144 项、第一方维护 128 项、第三方来源 16 项，`reference_copies` 仍为 105 条。
 
 | Skill | 正式维护源 | 范围 | 原安装快照（来源 → 参考保存位置） | 登记上游/来源线索 |
 |---|---|---|---|---|
 | `agent-cli-tool-residue-purge` | `my-skills/agent-cli-tool-residue-purge` | 用户级（global） | local-installed-snapshot: `~/.agents/skills/agent-cli-tool-residue-purge` → `~/.local/share/agent-skills/references/agent-cli-tool-residue-purge` | 原始上游未确证；不推断作者或仓库 |
-| `agnes-ai-generation-skill` | `~/.local/share/agent-skills/retired/20261016/agnes-ai-generation-skill` | 已退役；完整备份移至 retired/20261016 | installed-snapshot: `~/.agents/skills/agnes-ai-generation-skill` → `~/.local/share/agent-skills/references/agnes-ai-generation-skill` | 历史来源清单：[github.com/Yacey/agnes-ai-generation-skill](https://github.com/Yacey/agnes-ai-generation-skill)；inventory/skills/descriptions-zh.md 记录 GitHub Yacey/agnes-ai-generation-skill。 |
 | `ask-matt` | `my-skills/ask-matt` | 用户级（global） | installed-snapshot: `~/.agents/skills/ask-matt` → `~/.local/share/agent-skills/references/ask-matt` | 旧来源表线索：[仓库/来源](https://github.com/mattpocock/skills)（历史归属，非作者结论） |
 | `baoyu-comic` | `project:presentations/.agents/skills/baoyu-comic` | Chris-Vault 项目（presentations） | installed-snapshot: `~/.agents/skills/baoyu-comic` → `~/.local/share/agent-skills/references/baoyu-comic` | [登记来源链接](https://github.com/JimLiu/baoyu-skills#baoyu-comic) |
 | `baoyu-image-gen` | `project:presentations/.agents/skills/baoyu-image-gen` | Chris-Vault 项目（presentations） | installed-snapshot: `~/.agents/skills/baoyu-image-gen` → `~/.local/share/agent-skills/references/baoyu-image-gen` | [登记来源链接](https://github.com/JimLiu/baoyu-skills#baoyu-image-gen)；来源说明：原 SKILL.md 的 homepage 指向 JimLiu/baoyu-skills；inventory/skills/descriptions-zh.md 将来源列为平台内置。并存记录，不推断安装来源。 |
@@ -402,6 +399,7 @@
 | `research` | `my-skills/research` | 用户级（global） | installed-snapshot: `~/.agents/skills/research` → `~/.local/share/agent-skills/references/research` | 原始上游未确证；不推断作者或仓库 |
 | `research-report-generator` | `my-skills/research-report-generator` | 用户级（global） | 无原安装快照；技能以本仓维护源首次登记，不新增 reference | 新建第一方技能，无已确认外部参考；不补造上游作者或仓库 |
 | `retro` | `my-skills/retro` | 用户级（global） | installed-snapshot: `~/.agents/skills/retro` → `~/.local/share/agent-skills/references/retro` | 历史上游线索：[mattpocock/skills · engineering/retro](https://github.com/mattpocock/skills/tree/main/skills/engineering/retro)；固定 commit 与获取日期未登记。 |
+| `reverse-engineer-anything` | `~/.zcode/skills/reverse-engineer-anything` | 用户级（ZCode 优先，经公共池同步） | 无登记的原安装快照；当前源由 `rea-agents` 提供 | 上游：[morluto/rea](https://github.com/morluto/rea)（MIT），版本 `rea-agents 6.7.0`；MCP 目前仅在 ZCode 注册；上游 `SKILL.md` 含内容哈希自校验。 |
 | `scaffold-exercises` | `my-skills/scaffold-exercises` | 用户级（global） | installed-snapshot: `~/.agents/skills/scaffold-exercises` → `~/.local/share/agent-skills/references/scaffold-exercises` | 未确证独立上游；不补造独立 GitHub 来源。 |
 | `setup-matt-pocock-skills` | `my-skills/setup-matt-pocock-skills` | 用户级（global） | installed-snapshot: `~/.agents/skills/setup-matt-pocock-skills` → `~/.local/share/agent-skills/references/setup-matt-pocock-skills` | 原始上游未确证；不推断作者或仓库 |
 | `setup-pre-commit` | `my-skills/setup-pre-commit` | 用户级（global） | installed-snapshot: `~/.agents/skills/setup-pre-commit` → `~/.local/share/agent-skills/references/setup-pre-commit` | 旧登记为第三方，但未找到可确认的上游或作者；不据此推断原创来源。 |

@@ -28,14 +28,8 @@ metadata:
 
 Use when this workflow matches the user request: Reference for writing and editing skills well — the vocabulary and principles that make a skill predictable.
 
-## Scope and authority
 
-Use these principles to improve the skill the user asked you to work on. The current user's instructions, applicable project guidance, and existing authorization determine scope and actions; this reference does not add approval gates, revoke authorization already given, or permit unrelated work. Preserve required domain behavior, safety constraints, and completion criteria even when a line might seem removable under the no-op test.
-
-
-_Source: [mattpocock/skills](https://github.com/mattpocock/skills) (MIT)._
-
-A skill exists to wrangle determinism out of a stochastic system. **Predictability** — the agent taking the same _process_ every run, not producing the same output — is the root virtue; every lever below serves it.
+_Source: [mattpocock/skills](https://github.com/mattpocock/skills) (MIT)._A skill exists to wrangle determinism out of a stochastic system. **Predictability** — the agent taking the same _process_ every run, not producing the same output — is the root virtue; every lever below serves it.
 
 **Bold terms** are defined in [`GLOSSARY.md`](GLOSSARY.md); look them up there for the full meaning.
 
@@ -76,10 +70,10 @@ Where the ladder decides _how far down_ a piece sits, **co-location** decides _w
 
 ## When to split
 
-**Granularity** is how finely you divide skills, and each cut spends one of the two loads, so split only when the cut earns it and fits the user's requested delivery. Do not delegate, hand off, or leave requested work incomplete merely because the reference describes a split. Two cuts:
+**Granularity** is how finely you divide skills, and each cut spends one of the two loads, so split only when the cut earns it. Two cuts:
 
 - **By invocation** — split off a **model-invoked** skill when you have a distinct **leading word** that should trigger it on its own, or another skill must reach it. You pay **context load** for the new always-loaded **description**, so that independent reach has to be worth it.
-- **By sequence** — where the host supports a useful staged workflow, split a run of **steps** only when the steps still ahead (a step's **post-completion steps**) are shown to tempt the agent to rush the one in front (**premature completion**). Keep the requested deliverable complete across stages and make any handoff explicit.
+- **By sequence** — split a run of **steps** when the steps still ahead (a step's **post-completion steps**) tempt the agent to rush the one in front of it (**premature completion**). Keeping them out of view encourages the agent to do more **legwork** on the current task.
 
 ## Pruning
 
@@ -87,7 +81,7 @@ Keep each meaning in a **single source of truth**: one authoritative place, so c
 
 Check every line for **relevance**: does it still bear on what the skill does?
 
-Then hunt **no-ops** sentence by sentence, not just line by line: test whether each sentence changes behavior in the skill's actual environment and scope. Remove or tighten redundant prose, while retaining instructions that implement current user or project requirements, preserve domain capability, or define a necessary safety/completion condition. A failed no-op test is a review prompt, not an instruction to delete required behavior.
+Then hunt **no-ops** sentence by sentence, not just line by line: run the no-op test on each sentence in isolation, and when one fails, delete the whole sentence rather than trim words from it. Be aggressive — most prose that fails should go, not be rewritten.
 
 ## Leading words
 
@@ -121,5 +115,9 @@ Use these to diagnose issues the user may be having with the skill.
 ## Limitations
 
 - Requires the upstream tool, account, API key, or local setup when the workflow names one.
-- This reference grants no separate approval rule. Follow the current user's authorization and applicable project policy for destructive, production, paid, or external-message actions; do not request approval again when the authorized scope already covers the action.
+- Does not authorize destructive, production, paid, or external-message actions without explicit user approval.
 - Validate generated artifacts or recommendations against the user's real sources before treating them as final.
+
+## Portability and evidence limits
+
+Invocation visibility, description loading and disable-model-invocation are host-specific; this vocabulary does not define a universal Agent Skills contract. Keep required metadata in catalog distributions and use documented host controls rather than deleting descriptions to infer user-only routing. Instruction files do not guarantee deterministic behavior or clear another agent's context. Evaluate representative tasks and actual read/coverage receipts; do not remove safety or acceptance criteria as no-ops without evidence. Shared references, deliberate redundancy and plain explicit language can be appropriate. No invocation benchmark was run.
