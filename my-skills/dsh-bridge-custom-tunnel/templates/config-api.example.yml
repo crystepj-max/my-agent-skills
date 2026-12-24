@@ -1,0 +1,12 @@
+# /root/.cloudflared/config-api.yml（命名隧道 fdc971ac-02bb-43b7-b2be-e32e2ce181aa）
+tunnel: fdc971ac-02bb-43b7-b2be-e32e2ce181aa
+credentials-file: /root/.cloudflared/fdc971ac-02bb-43b7-b2be-e32e2ce181aa.json
+
+ingress:
+  - hostname: dsh-relay.janeai.dev
+    service: http://127.0.0.1:8787
+  - hostname: api.janeai.dev
+    service: http://127.0.0.1:8080
+  - hostname: dsh-bridge.janeai.dev
+    service: http://127.0.0.1:3001
+  - service: http_status:404

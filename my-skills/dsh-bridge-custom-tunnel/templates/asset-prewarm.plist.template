@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>io.github.chris.dsh-tunnel-prewarm</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/opt/python@3.14/bin/python3.14</string>
+    <string>/Users/chris/workspace/my-agent-skills/my-skills/dsh-bridge-custom-tunnel/scripts/prewarm-assets.py</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartInterval</key>
+  <integer>300</integer>
+  <key>StandardErrorPath</key>
+  <string>/Users/chris/.dsh/dsh-bridge/asset-prewarm.stderr.log</string>
+  <key>StandardOutPath</key>
+  <string>/Users/chris/.dsh/dsh-bridge/asset-prewarm.log</string>
+</dict>
+</plist>

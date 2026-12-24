@@ -290,6 +290,16 @@
       ]
     },
     {
+      "name": "dsh-bridge-custom-tunnel",
+      "state": "active",
+      "scope": "global",
+      "source": "my-skills/dsh-bridge-custom-tunnel",
+      "origin": "first-party",
+      "accepted_fingerprints": [
+        "7c550e6dc2ef615647e52c39b455d519dfe9c9887d04ada492ccfefb47ad9ec5"
+      ]
+    },
+    {
       "name": "dsh-source-upgrade",
       "state": "active",
       "scope": "global",

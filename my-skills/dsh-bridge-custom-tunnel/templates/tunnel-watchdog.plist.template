@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>io.github.chris.dsh-tunnel-watchdog</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>__HOME__/.dsh/dsh-bridge/tunnel-watchdog.mjs</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartInterval</key>
+  <integer>30</integer>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/.dsh/dsh-bridge/tunnel-watchdog.stderr.log</string>
+  <key>StandardOutPath</key>
+  <string>__HOME__/.dsh/dsh-bridge/tunnel-watchdog.stdout.log</string>
+</dict>
+</plist>
