@@ -19,9 +19,9 @@
 | 状态 | 数量 |
 |---|---:|
 | 启用 | 125 |
-| 迁移中 | 2 |
+| 迁移中 | 1 |
 | 仅参考 | 12 |
-| 已退役 | 7 |
+| 已退役 | 8 |
 
 | 使用范围 | 数量 |
 |---|---:|
@@ -52,7 +52,7 @@
 | `cnb-push` | 第一方维护 | 启用 | `global` | `my-skills/cnb-push` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `code-review` | 第一方维护 | 启用 | `global` | `my-skills/code-review` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `codebase-design` | 第一方维护 | 启用 | `global` | `my-skills/codebase-design` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
-| `codex-bridge-chatgpt` | 第三方来源 | 迁移中 | `global` | `~/.agents/skills/codex-bridge-chatgpt` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
+| `codex-bridge-chatgpt` | 第三方来源 | 已退役 | `global` | `~/.local/share/agent-skills/retired/codex-bridge-chatgpt` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `construction-bootstrap` | 第一方维护 | 已退役 | `global` | `~/.local/share/agent-skills/retired/construction-bootstrap` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `cross-domain-borrowing` | 第一方维护 | 启用 | `global` | `my-skills/cross-domain-borrowing` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `deep-company-series` | 第一方维护 | 启用 | `investments` | `project:investments/codex-skills/deep-company-series` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |

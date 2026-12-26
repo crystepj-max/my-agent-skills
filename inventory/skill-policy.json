@@ -127,7 +127,7 @@
       "scope": "global",
       "source": "my-skills/chatgpt-web-bridge",
       "origin": "first-party",
-      "note": "通用 ChatGPT 网页桥接：通道优先级 codex-in-app-browser → user-chrome（已登录 Chrome 会话）→ host-browser-use；支持 reasoning 与 image 两类任务合同；启用需通过 automation-consent 同意门。派生自 transition 状态的 codex-bridge-chatgpt，合同与安全护栏同源，原版保留。",
+      "note": "通用 ChatGPT 网页桥接：通道优先级 codex-in-app-browser → user-chrome（已登录 Chrome 会话）→ host-browser-use；支持 reasoning 与 image 两类任务合同；启用需通过 automation-consent 同意门。派生自原 codex-bridge-chatgpt（已退役），合同与安全护栏同源。",
       "accepted_fingerprints": [
         "e6fb66f295060c452e8c53d871ce23a55e6f5e59d425a712b0cfb6c725556a05"
       ]
@@ -202,22 +202,14 @@
     },
     {
       "name": "codex-bridge-chatgpt",
-      "state": "transition",
+      "state": "retired",
       "scope": "global",
-      "source": "~/.agents/skills/codex-bridge-chatgpt",
+      "source": "~/.local/share/agent-skills/retired/codex-bridge-chatgpt",
       "origin": "third-party",
       "accepted_fingerprints": [
-        "3d5c50daef6ba69430168bb5852db76a7c7ce1c08984f447c8caa8897e39c302"
+        "9eb81fd4a9f593dfc2fe374eb4d2f879d87627de94c4211413b87ec92125ad56"
       ],
-      "excluded_agent_roots": [
-        "~/.claude/skills",
-        "~/.config/claude/skills",
-        "~/.workbuddy/skills",
-        "~/.openclaw/skills",
-        "~/.hermes/skills"
-      ],
-      "exclusion_reason": "Codex 专属：依赖 Codex 内置浏览器能力（browser:control-in-app-browser）与 ChatGPT 桌面应用，其他宿主无对应能力，桥接即为坏副本",
-      "note": "2026-10-14 曾在 16:55 退役（判定无实用价值），当日 22:21 用户要求装回并恢复治理。来源不可考：无 git / README / LICENSE，全文无 URL 或作者声明，安装时间戳同为一秒。启用需先取得浏览器自动化授权（automation-consent状态为 missing_state，未授权时不会操作 ChatGPT）。功能与 codex-with-chatgpt 重叠：旧的靠人工粘贴 1–3K 上下文包，新靠 MCP 只读连接器。"
+      "note": "原为 Codex 专属（依赖 Codex 内置浏览器能力与 ChatGPT 桌面应用）。2026-10-14 16:55 用户判定无实用价值并主动卸载（10 文件 56K 完整保存在退役区）；当日 22:21 曾按用户要求装回并登记为 transition，后再次卸载。2026-12-26 用户确认删除来源为本人卸载、已无使用价值且不恢复，故回退为 retired 并指向退役区现存副本。来源不可考：无 git / README / LICENSE，全文无 URL 或作者声明。"
     },
     {
       "name": "construction-bootstrap",
