@@ -14,3 +14,6 @@ reports/
 
 # 打包产物：由 tools/build_install_all.py 生成，进库只会产生无意义的二进制 diff
 *.tar.gz
+
+# ChatGPT 桥接的临时任务产物：含大图与浏览器会话证据，不入库
+.chatgpt-bridge/
