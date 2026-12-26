@@ -14,11 +14,11 @@
 
 ## 登记概况
 
-共 **144** 项：第一方维护 **127** 项，第三方来源 **17** 项。
+共 **146** 项：第一方维护 **129** 项，第三方来源 **17** 项。
 
 | 状态 | 数量 |
 |---|---:|
-| 启用 | 123 |
+| 启用 | 125 |
 | 迁移中 | 2 |
 | 仅参考 | 12 |
 | 已退役 | 7 |
@@ -26,7 +26,7 @@
 | 使用范围 | 数量 |
 |---|---:|
 | `gawain` | 2 |
-| `global` | 102 |
+| `global` | 104 |
 | `investments` | 20 |
 | `presentations` | 20 |
 
@@ -59,6 +59,7 @@
 | `dev-workflow-2-0` | 第一方维护 | 已退役 | `global` | `~/.local/share/agent-skills/retired/dev-workflow-2-0` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `diagnosing-bugs` | 第三方来源 | 仅参考 | `global` | `~/.local/share/agent-skills/references/diagnosing-bugs` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `domain-modeling` | 第一方维护 | 启用 | `global` | `my-skills/domain-modeling` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
+| `dsh-bridge-custom-tunnel` | 第一方维护 | 启用 | `global` | `my-skills/dsh-bridge-custom-tunnel` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `dsh-source-upgrade` | 第一方维护 | 启用 | `global` | `my-skills/dsh-source-upgrade` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `dsh-web-access-recovery` | 第一方维护 | 启用 | `global` | `my-skills/dsh-web-access-recovery` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `duplicate-cli-unify` | 第一方维护 | 启用 | `global` | `my-skills/duplicate-cli-unify` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
@@ -127,6 +128,7 @@
 | `management-deep-dive` | 第一方维护 | 启用 | `investments` | `project:investments/codex-skills/management-deep-dive` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `migrate-to-shoehorn` | 第一方维护 | 启用 | `global` | `my-skills/migrate-to-shoehorn` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `minimum-scale-experiment` | 第一方维护 | 启用 | `global` | `my-skills/minimum-scale-experiment` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
+| `multica-swas-deploy` | 第一方维护 | 启用 | `global` | `my-skills/multica-swas-deploy` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `neat-freak` | 第一方维护 | 启用 | `global` | `my-skills/neat-freak` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `news-pulse` | 第一方维护 | 启用 | `investments` | `project:investments/codex-skills/news-pulse` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `obsidian-vault` | 第一方维护 | 启用 | `presentations` | `project:presentations/.agents/skills/obsidian-vault` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |

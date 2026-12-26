@@ -732,6 +732,16 @@
       ]
     },
     {
+      "name": "multica-swas-deploy",
+      "state": "active",
+      "scope": "global",
+      "source": "my-skills/multica-swas-deploy",
+      "origin": "first-party",
+      "accepted_fingerprints": [
+        "da6edbb084355b83fbb7ea598447f9b00b3f96452d8f72c568b092c8e8b3b040"
+      ]
+    },
+    {
       "name": "neat-freak",
       "state": "active",
       "scope": "global",
