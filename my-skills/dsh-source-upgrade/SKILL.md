@@ -1,6 +1,6 @@
 ---
 name: dsh-source-upgrade
-description: DSH 源码升级、已运行实例重启、实例配置对齐。当用户提出其中任一具体目标时使用，并按当前目标执行相应路径；重启或配置对齐不会自动扩成源码升级。覆盖仓库与服务现状核对、版本更新、运行时/插件故障诊断、目标实例重启、授权范围内的实例间配置同步及结果说明。端口、路径、启动器、Node/pnpm 版本和插件状态均须从当前项目文档、CLI、服务配置与运行状态核实。另含 Windows 从源码升级与桌面端启动的实战参考（tarball 取源码、pnpm 10.x、unconfig-core 补丁、构建 NODE_OPTIONS、三入口校验、prepare:primary-runtime CLI、Electron 直启与 CDP 验收）；当用户说"采用源码方式运行 DSH""升级 deepseek-harness 到某 tag""DSH 桌面版""启动 DSH 桌面应用"时同样适用。
+description: DSH 源码升级、已运行实例重启、实例配置对齐。当用户提出其中任一具体目标时使用，并按当前目标执行相应路径；重启或配置对齐不会自动扩成源码升级。覆盖仓库与服务现状核对、版本更新、运行时/插件故障诊断、目标实例重启、授权范围内的实例间配置同步及结果说明。端口、路径、启动器、Node/pnpm 版本和插件状态均须从当前项目文档、CLI、服务配置与运行状态核实。含三端（WEB 产品、WEB 开发、桌面应用）同步更新与重启的实战流程；另含 Windows 从源码升级与桌面端启动的实战参考（tarball 取源码、pnpm 10.x、unconfig-core 补丁、构建 NODE_OPTIONS、三入口校验、prepare:primary-runtime CLI、Electron 直启与 CDP 验收）；当用户说"采用源码方式运行 DSH""升级 deepseek-harness 到某 tag""DSH 桌面版""启动 DSH 桌面应用"时同样适用。
 agent_created: true
 ---
 
@@ -31,6 +31,58 @@ agent_created: true
 4. **保留完整升级的三项验收。** 完整源码升级默认核验当前存在的 CLI/源码入口版本一致、真实 LLM e2e、隔离 web profile 启动与访问；按当前项目文档查找实际入口与命令，不能因旧路径变化而省去验收目标。只有用户明确把任务限定为 checkout 更新时，才不重启常驻目标服务。
 5. **真实 LLM e2e。** 完整源码升级默认包含真实模型调用，使用当前项目支持的凭据注入方式；不要把 key 输出到命令、进程参数、报告或日志。凭据来源或服务端能力缺失时，把该项标为未验证并报告具体缺口，整体结论标为部分完成，不把构建通过说成完整升级通过。restart-only/config-only 请求不运行升级验收。
 6. **隔离 web profile 启动与访问。** 完整源码升级默认在隔离 profile 中启动并核验访问；使用当前项目的启动命令和健康判据。记录本轮临时探针的 PID、启动参数与产物，结束后只停止该临时探针。目标常驻服务须按用户目标保留运行。若完整升级还需让常驻实例使用新代码，操作精确目标并检查其活动任务；重启后结合当前版本支持的健康检查、监听状态及限定目标日志判断。
+
+## 三端同步更新（WEB 产品 + WEB 开发 + 桌面应用）
+
+> 本节汇总本机已验证多次的同步更新流程。所有端口、路径、启动器、版本号、插件名与日志位置均为**本机历史线索，不是当前事实**：每次执行前仍须按上文「每次执行前的现状核对」从当前服务配置、启动管理器、监听状态、CLI 与日志重新确认。
+
+### 1. 目标澄清与执行顺序
+
+- 当用户要求「基于最新源码更新部署 WEB 端产品、开发端、桌面应用，然后重启 X 和 Y」时，先识别歧义：「更新部署」通常意味着让该端用上新代码（含重启），但重启清单可能只点名部分端。明确列出两种理解并请用户确认，不默认替用户决定产品实例是否中断。已有先例：用户确认「三个端都更新并重启」。
+- 执行顺序：现状核对 → 源码升级与本地改动迁移 → 依赖安装与构建 → 三项验收 → 桌面打包与重启 → 两个 WEB 实例重启与插件豁免迁移 → 三端统一健康检查。
+- 依赖安装、构建、打包、e2e 等长时后台任务用受管后台执行，并配每 5 分钟写一条的进展记录器；后台完成通知只代表任务结束，须先核对日志与退出码再汇报，不得当作用户确认。
+
+### 2. 源码升级与本地改动迁移（关键）
+
+- 快进前先 `git diff -- <文件> > /tmp/<标记>.patch` 备份未提交改动，再 `git checkout -- <文件>` 还原、`git merge --ff-only origin/master`；用 `git merge-tree --write-tree HEAD origin/master` 与上游新增文件 vs 本地未跟踪文件求交做冲突预检，保留全部未跟踪个人文件。
+- 上游若搬迁目录，把本地改动重新应用到新路径；上游若改了同一文件的其他行，`git apply` 因上下文行号变化失败属预期，应按内容人工定位那一行重新应用，并确认与上游改动共存，禁止整文件覆盖丢失上游变更。
+- 本机长期保留的 1 行改动（历史线索）：`packages/computer-use/cua-animations/native/build.mjs` 中 `swift build` 加 `--disable-sandbox`，用于绕开执行环境沙箱与 SwiftPM 内部沙箱叠加导致的 `sandbox_apply: Operation not permitted`（早期路径为 `packages/experimental/cua-animations/native/build.mjs`，0.3.0-rc.2 起搬迁）。该改动让动画组件**真正编译进包**，构建与桌面打包两个编译门都会通过；不要退回「跳过编译」的临时绕过。
+- 本机 pnpm 需清除注入环境变量；后台 shell 中 `nvm use` 可能不生效，改用显式 `export PATH="<Node v24 路径>/bin:$PATH"` 保证原生模块 ABI 正确：
+  `env -u NODE_OPTIONS -u CODEBUDDY_SESSION_ID -u CLAUDE_SESSION_ID corepack pnpm ...`
+
+### 3. 三端启动与核验对照（历史线索）
+
+| 实例 | 启动方式（须重新核实） | 数据目录 / profile | 日志 | 健康判据 |
+|---|---|---|---|---|
+| WEB 产品 3080 | launchd `com.chris.dsh.web` → `dsh-serve 3080`，源码直启 | `~/.dsh` / `web` | `/tmp/dsh-server.log` | `launchctl kickstart -k` 后 HTTP 401 |
+| WEB 开发 9527 | `~/.local/bin/dsh web --port 9527`，源码直启 | `~/.dsh-workflow-dev` / `web` | `/tmp/dsh-dev-9527.log` | HTTP 401 |
+| 桌面应用 | `package:mac:arm64:unsigned --dir` 打包后 `env -u ELECTRON_RUN_AS_NODE -u ELECTRON_FORCE_IS_PACKAGED /usr/bin/open "$APP"` | `~/.dsh` / `desktop` | `~/Library/Logs/DeepSeek Harness` | 主进程 + host 进程存活、无会话加载错误 |
+
+- 两个 WEB 实例均为源码直启，源码升级后重启即自动使用新版本，无需单独部署产物。
+- 端口 PID 核验用 `lsof -nP -iTCP:<port> -sTCP:LISTEN`，不要用 `lsof -ti`（本机跨端口查询时可能误报同一 PID）。
+- HTTP 401（需登录）属正常健康状态，不是故障。
+
+### 4. 桌面端打包与重启
+
+- 打包：`env -u NODE_OPTIONS -u CODEBUDDY_SESSION_ID -u CLAUDE_SESSION_ID corepack pnpm --dir apps/desktop run package:mac:arm64:unsigned --dir`；产物在 `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/mac-arm64/DeepSeek Harness.app`。
+- 核对版本号（`CFBundleShortVersionString`）、动画组件 `dsh-cua-animator`（架构与 sha256 与同目录 `dsh-cua-animator.json` 记录一致）、打包日志无 `skipping ... animator` / `sandbox_apply`。
+- 重启前先 TERM 旧实例并确认残留全部退出，避免双实例；启动时必须清除 `ELECTRON_RUN_AS_NODE` 与 `ELECTRON_FORCE_IS_PACKAGED`，否则 Electron 静默退出。
+- 核验会话：数据位于 `~/.dsh/sessions/<工作区>/<会话>/session.v4.jsonl.zstd`，按数据文件计数；会话总数只增不减，此前修复过的 3 个会话文件大小正常，日志无 `Invalid input` / `failed to project session` / `sandbox_apply`。
+
+### 5. WEB 实例重启与插件豁免迁移
+
+- 重启前检查目标实例监听状态：升级期间开发实例可能已自行停止，此时无需强杀，按原命令重新拉起即可；检查 `~/.dsh-workflow-dev/profiles/node_modules.lock` 是否为孤儿锁（持有者不存在才清）。
+- **版本豁免只对精确 DSH 版本生效**，升级后失效。按「已有授权按同一实例和影响范围复用」原则，沿用用户此前批准的范围迁移到新版本，不扩大到未点名插件：
+  `dsh plugin --profile web allow-version <包名@版本> --dsh-version <新版本> --accept-risk`
+  查看 `version-exemptions`，撤销 `revoke-version`；配置写在 `<DSH_HOME>/profiles/<profile>/compatibility.json`，旧版本记录保留、追加新版本。
+- 两个实例的插件版本不同，须分别从各自日志的 `Plugin <包@版本> is incompatible with dsh <版本>` 提取精确版本后各自放行。
+- **日志验证纪律**：`/tmp/dsh-server.log` 为追加模式且跨多次启动，`allow-version` 命令本身也会往里打印 `Exact-version exemption: not active`，极易误判为豁免未生效。确定性验证＝备份并清空日志 → 单次重启 → 只读全新日志。
+- 已知风险与归属判断：版本放行只解除拦截，不保证旧插件在新版可运行（如 sidebar 曾报 `ERR_PACKAGE_PATH_NOT_EXPORTED: subpath './surface' is not defined`，`1 entry did not activate`）；日志中的 `did not activate` 须查上下文确认归属，本机 cua-macos 运行时沙箱自查与点名插件无关，不影响 WEB 服务。
+
+### 6. 验收要点
+
+- 完整三项验收见上文「升级源码」。0.3.0-rc.2 起 e2e 走 `pnpm run test:e2e`（`vitest.e2e.config.ts`，匹配 `*.e2e.ts`），不要沿用旧的单独 vitest 路径。
+- 全套 e2e 在本执行环境会因 `sandbox_apply: Operation not permitted` 产生沙箱类失败，属环境限制非代码缺陷；聚焦真实模型子集（如 runtime/adapter/real-deepseek/real-model）可获得干净的调用验收证据，并在报告中如实说明全套范围的限制。
 
 ## Windows 源码升级实战参考（历史线索，非当前事实）
 
