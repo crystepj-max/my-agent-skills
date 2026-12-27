@@ -1,5 +1,7 @@
 import json
+import os
 import shutil
+import sys
 import subprocess
 import tarfile
 import tempfile
@@ -28,6 +30,18 @@ def install_fixture_scripts(repo: Path) -> None:
     shutil.copy2(WRAPPER_SCRIPT, repo / "tools" / "restore-bundle.py")
 
 
+def run_script(script: Path, check: bool = False) -> subprocess.CompletedProcess:
+    """用当前测试解释器执行子脚本（避免 Windows 上 python3 落到商店占位或 .cmd 包装）。"""
+    return subprocess.run(
+        [sys.executable, str(script)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        check=check,
+    )
+
+
 class RestoreBundleSafetyTests(unittest.TestCase):
     def test_legacy_name_restores_only_to_reference_mapping_not_replacement(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -36,7 +50,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
 
             maintained = repo / "my-skills" / "skill-workbench"
             maintained.mkdir(parents=True)
-            (maintained / "SKILL.md").write_text("first-party maintained source\n")
+            (maintained / "SKILL.md").write_text("first-party maintained source\n", encoding="utf-8")
             policy = {
                 "pool": str(Path(tmp) / ".agents" / "skills"),
                 "agent_roots": [str(Path(tmp) / ".codex" / "skills")],
@@ -67,7 +81,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
                     "fingerprint": "old-original-fingerprint",
                 }],
             }
-            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy))
+            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy), encoding="utf-8")
 
             with tarfile.open(repo / "tools" / "skills-bundle.tar.gz", "w:gz") as archive:
                 for prefix in ("skills", "references"):
@@ -77,36 +91,26 @@ class RestoreBundleSafetyTests(unittest.TestCase):
                     import io
                     archive.addfile(info, io.BytesIO(data))
 
-            result = subprocess.run(
-                ["python3", str(repo / "scripts" / "restore-bundle.py")],
-                capture_output=True,
-                text=True,
-                check=True,
-            )
+            result = run_script(repo / "scripts" / "restore-bundle.py", check=True)
 
             self.assertIn("references/skill-creator", result.stdout)
-            self.assertEqual((maintained / "SKILL.md").read_text(), "first-party maintained source\n")
+            self.assertEqual((maintained / "SKILL.md").read_text(encoding="utf-8"), "first-party maintained source\n")
             self.assertFalse((Path(tmp) / ".agents" / "skills" / "skill-workbench").exists())
             self.assertFalse((Path(tmp) / ".agents" / "skills" / "skill-creator").exists())
             self.assertEqual(
-                (Path(tmp) / "share" / "references" / "skill-creator" / "SKILL.md").read_text(),
+                (Path(tmp) / "share" / "references" / "skill-creator" / "SKILL.md").read_text(encoding="utf-8"),
                 "old upstream skill-creator original\n",
             )
             self.assertFalse((Path(tmp) / ".agents" / "skills" / "skill-creator").exists())
 
             shutil.rmtree(Path(tmp) / "share" / "references" / "skill-creator")
-            wrapper_result = subprocess.run(
-                ["python3", str(repo / "tools" / "restore-bundle.py")],
-                capture_output=True,
-                text=True,
-                check=True,
-            )
+            wrapper_result = run_script(repo / "tools" / "restore-bundle.py", check=True)
             self.assertIn("share/references/skill-creator", wrapper_result.stdout)
             self.assertEqual(
-                (Path(tmp) / "share" / "references" / "skill-creator" / "SKILL.md").read_text(),
+                (Path(tmp) / "share" / "references" / "skill-creator" / "SKILL.md").read_text(encoding="utf-8"),
                 "old upstream skill-creator original\n",
             )
-            self.assertEqual((maintained / "SKILL.md").read_text(), "first-party maintained source\n")
+            self.assertEqual((maintained / "SKILL.md").read_text(encoding="utf-8"), "first-party maintained source\n")
             self.assertFalse((Path(tmp) / ".agents" / "skills" / "skill-creator").exists())
 
     def test_third_party_reference_target_inside_discovery_is_rejected(self):
@@ -128,7 +132,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
                 }],
                 "reference_copies": [],
             }
-            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy))
+            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy), encoding="utf-8")
             with tarfile.open(repo / "tools" / "skills-bundle.tar.gz", "w:gz") as archive:
                 info = tarfile.TarInfo("skills/old-third-party/SKILL.md")
                 data = b"old third-party original\n"
@@ -138,11 +142,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
 
             for script in (repo / "scripts" / "restore-bundle.py", repo / "tools" / "restore-bundle.py"):
                 with self.subTest(script=script):
-                    result = subprocess.run(
-                        ["python3", str(script)],
-                        capture_output=True,
-                        text=True,
-                    )
+                    result = run_script(script)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("拒绝把第三方参考恢复到技能发现/执行目录", result.stderr)
                     self.assertFalse((pool / "old-third-party").exists())
@@ -166,7 +166,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
                     "fingerprint": "unused-by-offline-restore",
                 }],
             }
-            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy))
+            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy), encoding="utf-8")
             with tarfile.open(repo / "tools" / "skills-bundle.tar.gz", "w:gz") as archive:
                 info = tarfile.TarInfo("references/sample/SKILL.md")
                 data = b"original reference\n"
@@ -176,9 +176,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
 
             for script in (repo / "scripts" / "restore-bundle.py", repo / "tools" / "restore-bundle.py"):
                 with self.subTest(script=script):
-                    result = subprocess.run(
-                        ["python3", str(script)], capture_output=True, text=True,
-                    )
+                    result = run_script(script)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("拒绝把参考副本恢复到技能发现/执行目录", result.stderr)
                     self.assertFalse(target.exists())
@@ -202,7 +200,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
                     "fingerprint": "unused-by-offline-restore",
                 }],
             }
-            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy))
+            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy), encoding="utf-8")
             with tarfile.open(repo / "tools" / "skills-bundle.tar.gz", "w:gz") as archive:
                 info = tarfile.TarInfo("references/sample/SKILL.md")
                 data = b"original project asset reference\n"
@@ -212,9 +210,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
 
             for script in (repo / "scripts" / "restore-bundle.py", repo / "tools" / "restore-bundle.py"):
                 with self.subTest(script=script):
-                    result = subprocess.run(
-                        ["python3", str(script)], capture_output=True, text=True, check=True,
-                    )
+                    result = run_script(script, check=True)
                     self.assertIn("references/sample", result.stdout)
                     self.assertEqual((target / "SKILL.md").read_bytes(), data)
                     shutil.rmtree(target)
@@ -239,7 +235,7 @@ class RestoreBundleSafetyTests(unittest.TestCase):
                 }],
                 "reference_copies": [],
             }
-            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy))
+            (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy), encoding="utf-8")
             with tarfile.open(repo / "tools" / "skills-bundle.tar.gz", "w:gz") as archive:
                 info = tarfile.TarInfo("skills/sample/SKILL.md")
                 data = b"original reference source\n"
@@ -253,12 +249,10 @@ class RestoreBundleSafetyTests(unittest.TestCase):
             ):
                 with self.subTest(state=state):
                     policy["skills"][0]["state"] = state
-                    (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy))
+                    (repo / "inventory" / "skill-policy.json").write_text(json.dumps(policy), encoding="utf-8")
                     for script in (repo / "scripts" / "restore-bundle.py", repo / "tools" / "restore-bundle.py"):
                         with self.subTest(script=script):
-                            result = subprocess.run(
-                                ["python3", str(script)], capture_output=True, text=True,
-                            )
+                            result = run_script(script)
                             self.assertNotEqual(result.returncode, 0)
                             self.assertIn(expected_message, result.stderr)
                             self.assertFalse(target.exists())

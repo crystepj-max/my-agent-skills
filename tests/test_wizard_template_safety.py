@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -22,6 +23,32 @@ def template_path() -> Path:
     raise FileNotFoundError("wizard template not found in staging or repository")
 
 
+def find_bash() -> str:
+    """定位真实 Git Bash：PATH 只有 Git/cmd 或商店/WSL 占位时回退到 git 安装目录与已知 Git 路径。"""
+    candidates: list[Path] = []
+    which_bash = shutil.which("bash")
+    if which_bash and "windowsapps" not in which_bash.lower():
+        candidates.append(Path(which_bash))
+    git = shutil.which("git")
+    if git:
+        git_root = Path(git).resolve().parent.parent
+        candidates.extend([git_root / "bin" / "bash.exe", git_root / "usr" / "bin" / "bash.exe"])
+    for env_name in ("ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(env_name)
+        if base:
+            candidates.extend([
+                Path(base) / "Git" / "bin" / "bash.exe",
+                Path(base) / "Git" / "usr" / "bin" / "bash.exe",
+            ])
+    wb_versions = Path.home() / ".workbuddy" / "binaries" / "PortableGit" / "versions"
+    if wb_versions.is_dir():
+        candidates.extend(sorted(wb_versions.glob("*/bin/bash.exe")))
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    raise unittest.SkipTest("未在本机找到 Git Bash，跳过 shell 模板安全测试")
+
+
 class WizardTemplateSafetyTests(unittest.TestCase):
     def test_unwritten_template_exits_without_opening_urls_or_writing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -31,7 +58,7 @@ class WizardTemplateSafetyTests(unittest.TestCase):
             log = root / "external-calls.log"
             for name in ("open", "xdg-open", "explorer.exe", "wslview", "gh"):
                 command = bin_dir / name
-                command.write_text(f"#!/bin/sh\nprintf '%s\\n' '{name}' >> '{log}'\n")
+                command.write_text(f"#!/bin/sh\nprintf '%s\\n' '{name}' >> '{log.as_posix()}'\n", encoding="utf-8", newline="\n")
                 command.chmod(0o755)
 
             script = root / "template.sh"
@@ -39,8 +66,8 @@ class WizardTemplateSafetyTests(unittest.TestCase):
             env = os.environ.copy()
             env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
             result = subprocess.run(
-                ["bash", str(script)], cwd=root, env=env, text=True,
-                capture_output=True, check=False,
+                [find_bash(), script.as_posix()], cwd=root, env=env, input="",
+                text=True, encoding="utf-8", capture_output=True, check=False,
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -49,7 +76,7 @@ class WizardTemplateSafetyTests(unittest.TestCase):
             self.assertFalse(log.exists())
 
     def test_authored_but_noninteractive_wizard_stops_before_stage_actions(self) -> None:
-        source = template_path().read_text()
+        source = template_path().read_text(encoding="utf-8")
         placeholder = "TOTAL_STAGES=0\nWIZARD_READY=0"
         self.assertIn(placeholder, source)
         source = source.replace(placeholder, "TOTAL_STAGES=1\nWIZARD_READY=1", 1)
@@ -77,7 +104,7 @@ class WizardTemplateSafetyTests(unittest.TestCase):
                 if name == "gh":
                     body = (
                         "#!/bin/sh\n"
-                        f"printf '%s\\n' \"gh $*\" >> '{log}'\n"
+                        f"printf '%s\\n' \"gh $*\" >> '{log.as_posix()}'\n"
                         "case \"$1 $2\" in\n"
                         "  'auth status') exit 0 ;;\n"
                         "  'repo view') printf 'example/repo\\n'; exit 0 ;;\n"
@@ -86,15 +113,15 @@ class WizardTemplateSafetyTests(unittest.TestCase):
                         "exit 1\n"
                     )
                 else:
-                    body = f"#!/bin/sh\nprintf '%s\\n' '{name}' >> '{log}'\n"
-                command.write_text(body)
+                    body = f"#!/bin/sh\nprintf '%s\\n' '{name}' >> '{log.as_posix()}'\n"
+                command.write_text(body, encoding="utf-8", newline="\n")
                 command.chmod(0o755)
             script = root / "generated.sh"
-            script.write_text(source)
+            script.write_text(source, encoding="utf-8", newline="\n")
             result = subprocess.run(
-                ["bash", str(script)], cwd=root,
+                [find_bash(), script.as_posix()], cwd=root, input="",
                 env={**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"},
-                text=True, capture_output=True, check=False,
+                text=True, encoding="utf-8", capture_output=True, check=False,
             )
 
             self.assertEqual(result.returncode, 2, result.stderr)

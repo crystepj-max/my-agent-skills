@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """只恢复登记表需要且本机缺失的资料，不运行历史全量安装器。"""
 import importlib.util
-import json
 import tarfile
 from pathlib import Path
 
@@ -9,7 +8,7 @@ repo = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('manager', repo/'scripts/manage-skills.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-config = json.loads((repo/'inventory/skill-policy.json').read_text())
+config = module.load_config(repo/'inventory/skill-policy.json')
 manager = module.Manager(repo, config)
 bundle = repo/'tools/skills-bundle.tar.gz'
 if not bundle.is_file():
@@ -54,4 +53,4 @@ with tarfile.open(bundle) as archive:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(archive.extractfile(item).read())
                 dest.chmod(item.mode & 0o777)
-        print('恢复资料：'+str(target))
+        print('恢复资料：'+target.as_posix())

@@ -232,7 +232,7 @@ class Manager:
                 shutil.copytree(source, dest, symlinks=True)
         for override in self.config.get('overrides', []):
             target = self.expand(override['path'])
-            patch = json.loads(self.expand(override['patch']).read_text())
+            patch = json.loads(self.expand(override['patch']).read_text(encoding='utf-8'))
             if not target.is_file():
                 if override.get('optional'):
                     continue
@@ -244,7 +244,7 @@ class Manager:
             if digest != patch['original_sha256']:
                 self.note('CONFLICT', target, '上游内容改变，需重新审阅修正，不自动套用')
                 continue
-            content = target.read_text()
+            content = target.read_text(encoding='utf-8')
             for old, new in patch['replacements']:
                 content = content.replace(old, new)
             if hashlib.sha256(content.encode()).hexdigest() != patch['updated_sha256']:
@@ -253,7 +253,7 @@ class Manager:
             self.note('CHANGE', target, '应用已审阅的定点规则修正')
             if self.apply:
                 self.archive(target)
-                target.write_text(content)
+                target.write_text(content, encoding='utf-8')
         names = set()
         for entry in self.config['skills']:
             name = entry['name']
@@ -325,7 +325,7 @@ class Manager:
                     self.note('SOURCE', source_path, fingerprint(source_path))
                     manifest = source_path / 'source-manifest.json'
                     if manifest.is_file():
-                        for relative, expected in json.loads(manifest.read_text())['files'].items():
+                        for relative, expected in json.loads(manifest.read_text(encoding='utf-8'))['files'].items():
                             asset = source_path / relative
                             if not asset.is_file() or hashlib.sha256(asset.read_bytes()).hexdigest() != expected:
                                 self.note('CONFLICT', asset, '配套资产与正式同步版本不同，请从维护源重新同步')
@@ -337,7 +337,7 @@ class Manager:
             if folder.name not in names:
                 self.note('UNMANAGED', folder, '未登记，未自动改动')
             import re
-            match = re.search(r'^name:\s*[\"\']?([^\n\"\']+)', (folder / 'SKILL.md').read_text(), re.M)
+            match = re.search(r'^name:\s*[\"\']?([^\n\"\']+)', (folder / 'SKILL.md').read_text(encoding='utf-8'), re.M)
             if match:
                 declared.setdefault(match[1].strip(), []).append(str(folder))
         for name, paths in declared.items():
@@ -393,20 +393,66 @@ def read_description(text):
     return '', True
 
 
-def cn_targets(config, scope):
+def _expand_registry_path(config, value, repo):
+    """与 Manager.expand 一致的只读路径展开：~/、project: 引用，以及相对仓库根的路径。
+
+    Windows 下以 / 开头的路径（如 Mac 的 /Users/...）没有盘符，Path.is_absolute() 为 False，
+    不能拼到仓库目录下，须按根路径原样保留。
+    """
+    repo = Path(repo)
+    if value.startswith('project:'):
+        project, relative = value[8:].split('/', 1)
+        root = config.get('projects', {}).get(project)
+        if root is None:
+            pool = Path(config['pool']).expanduser()
+            if not pool.is_absolute() and not str(pool).startswith(('/', '\\')):
+                pool = repo / pool
+            return pool.parent / '.missing-projects' / project / relative
+        return _expand_registry_path(config, root, repo) / relative
+    p = Path(value).expanduser()
+    if p.is_absolute() or value.startswith(('/', '\\')):
+        return p
+    return repo / p
+
+
+def _project_root_mounted(config, project_name, repo):
+    """项目工作空间是否存在于本机。未登记的项目不豁免（留给路径解析报读取失败）。"""
+    root = config.get('projects', {}).get(project_name)
+    if root is None:
+        return True
+    return _expand_registry_path(config, root, repo).is_dir()
+
+
+def _iter_cn_sources(entry):
+    if entry.get('project_sources'):
+        items = list(entry['project_sources'].items())
+    else:
+        items = [(entry.get('scope'), entry.get('source'))]
+    for fallback_project, source in items:
+        project = fallback_project
+        if isinstance(source, str) and source.startswith('project:'):
+            project = source[8:].split('/', 1)[0]
+        yield project, source
+
+
+def cn_targets(config, scope, repo=None):
     """列出待校验的 (技能名, SKILL.md 路径)。
 
     managed：登记表内且状态会进入执行目录的技能（active/transition）。
     all：再加上公共池里未登记的发现目录条目，用于发现新装未登记的英文 skill。
+    本机未挂载的项目工作空间（如 Mac 专属项目路径在 Windows 上不存在）不参与校验，
+    但会在报告 skipped_unmounted_projects 中明示；全局技能源缺失仍按不可读报错（不放假绿灯）。
     """
-    pool = Path(config['pool']).expanduser()
+    repo = Path(repo) if repo is not None else Path(__file__).resolve().parents[1]
+    pool = _expand_registry_path(config, config['pool'], repo)
     rows = []
     for entry in config['skills']:
         if entry['state'] not in {'active', 'transition'}:
             continue
-        sources = entry.get('project_sources') or {'primary': entry['source']}
-        for source in sources.values():
-            skill_md = config_source_path(config, source) / 'SKILL.md'
+        for project, source in _iter_cn_sources(entry):
+            if project != 'global' and not _project_root_mounted(config, project, repo):
+                continue
+            skill_md = config_source_path(config, source, repo) / 'SKILL.md'
             rows.append((entry['name'], skill_md, 'managed'))
     if scope == 'all' and pool.is_dir():
         registered = {name for name, _, _ in rows}
@@ -417,33 +463,54 @@ def cn_targets(config, scope):
     return rows
 
 
-def config_source_path(config, source):
+def cn_skipped_projects(config, scope='managed', repo=None):
+    """列出因项目工作空间未挂载到本机而跳过的 managed 目标（用于透明报告，不计入通过数）。"""
+    repo = Path(repo) if repo is not None else Path(__file__).resolve().parents[1]
+    skipped = []
+    for entry in config.get('skills', []):
+        if entry['state'] not in {'active', 'transition'}:
+            continue
+        for project, _source in _iter_cn_sources(entry):
+            if project != 'global' and not _project_root_mounted(config, project, repo):
+                skipped.append(f"{entry['name']}@{project}")
+    return sorted(set(skipped))
+
+
+def config_source_path(config, source, repo=None):
     """Resolve registry paths for read-only checks, including project: references."""
-    if source.startswith('project:'):
-        project, relative = source[8:].split('/', 1)
-        project_root = config.get('projects', {}).get(project)
-        if project_root is None:
-            return Path(config['pool']).expanduser().parent / '.missing-projects' / project / relative
-        return Path(project_root).expanduser() / relative
-    return Path(source).expanduser()
+    repo = Path(repo) if repo is not None else Path(__file__).resolve().parents[1]
+    return _expand_registry_path(config, source, repo)
 
 
 def cn_guard(config, scope='managed', report=None):
     """校验已登记技能的 description 是否仍为中文。
 
-    退出码：0=全部中文；1=有需翻译/缺失项；2=环境异常。
+    退出码：0=全部中文（或按 cn_exempt_reason 显式登记豁免）；1=有需翻译/缺失项；2=环境/配置异常。
+    cn_exempt_reason：非空字符串，用于上游强制自校验英文 description 的技能（如 REA）；
+    豁免项仍要求文件可读且 description 非空，空字符串/非字符串豁免配置按 exit 2 拒绝。
     这里不做任何自动翻译写入——翻译需要 LLM 判断，脚本只负责如实报告。
     """
     print('中文化守护 - 校验技能 description 是否仍为中文')
     print('=' * 72)
     print(f'范围：{scope}（managed=登记表内 active/transition 技能）')
     print('-' * 72)
+    exempt_reasons = {}
+    for entry in config.get('skills', []):
+        if 'cn_exempt_reason' not in entry:
+            continue
+        reason = entry['cn_exempt_reason']
+        if not isinstance(reason, str) or not reason.strip():
+            print('配置错误：cn_exempt_reason 必须是非空说明字符串，不接受空值静默豁免。')
+            return 2
+        exempt_reasons[entry['name']] = reason.strip()
     targets = cn_targets(config, scope)
     if not targets:
         print('未找到可校验的技能（登记表与公共池均为空？请检查维护源是否完整）。')
         print('=' * 72)
         return 2
+    skipped = cn_skipped_projects(config, scope)
     already_cn, needs, missing, unreadable = [], [], [], []
+    exempt = {}
     for name, skill_md, kind in targets:
         try:
             text = skill_md.read_text(encoding='utf-8')
@@ -455,11 +522,19 @@ def cn_guard(config, scope='managed', report=None):
             missing.append((name, kind, '无 description 字段'))
         elif not description.strip():
             missing.append((name, kind, 'description 为空'))
+        elif name in exempt_reasons:
+            exempt[name] = exempt_reasons[name]
         elif needs_translation(description):
             needs.append((name, kind, description[:70]))
         else:
             already_cn.append(name)
     print(f'已是中文：{len(already_cn)} 项')
+    if skipped:
+        print(f'本机未挂载项目工作空间跳过：{len(skipped)} 个目标（详见报告 skipped_unmounted_projects，未计入通过数）')
+    if exempt:
+        print(f'\n[已登记豁免，保留上游原文] {len(exempt)} 项：')
+        for name, reason in exempt.items():
+            print(f'   - {name}: {reason}')
     if needs:
         print(f'\n[需 LLM 翻译] {len(needs)} 项（纯英文，脚本无法自动翻译）：')
         for name, kind, current in needs:
@@ -474,20 +549,60 @@ def cn_guard(config, scope='managed', report=None):
             print(f'   - {name} ({kind}): {reason}')
     print('=' * 72)
     result = dict(mode='cn', scope=scope, already_cn=len(already_cn),
+                  exempt=list(exempt),
+                  skipped_unmounted_projects=skipped,
                   needs=[name for name, _, _ in needs],
                   missing=[name for name, _, _ in missing],
                   unreadable=[name for name, _, _ in unreadable])
     if report:
         report.parent.mkdir(parents=True, exist_ok=True)
-        report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+        report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     if unreadable:
-        print('⚠️ 有技能无法读取，守护结论不可信，请先修复文件权限。')
+        print('⚠️ 有技能无法读取或源缺失，守护结论不可信，请先恢复缺失源或修复文件权限。')
         return 2
     if needs or missing:
         print('⚠️ 守护未通过：请用 Edit 把上述技能的 description 译为中文，然后重跑本模式。')
         return 1
-    print('✅ 守护通过：已登记技能的 description 全部为中文，无被上游覆盖回英文的项。')
+    if exempt:
+        print(f'✅ 守护通过：其余已校验技能的 description 全部为中文（{len(exempt)} 项按登记豁免保留上游原文），无被上游覆盖回英文的项。')
+    else:
+        print('✅ 守护通过：已登记技能的 description 全部为中文，无被上游覆盖回英文的项。')
     return 0
+
+
+LOCAL_OVERLAY = 'skill-policy.local.json'
+OVERLAY_KEYS = {'projects', 'skills'}
+
+
+def load_config(path):
+    """读取正式登记，并叠加本机覆盖文件。
+
+    主干 `skill-policy.json` 保持跨机一致（路径以主机实际布局为准的那一份继续作为基线）；
+    机器独有的项目路径与项目级技能写在同目录的 `skill-policy.local.json`，不入库。
+    覆盖只接受 `projects` 与 `skills`：`projects` 按键合并，`skills` 按 name 替换或追加。
+    出现其他键直接报错，避免拼写错误被静默忽略、事后误判为“登记表没生效”。
+    """
+    config = json.loads(Path(path).read_text(encoding='utf-8'))
+    overlay_path = Path(path).with_name(LOCAL_OVERLAY)
+    if not overlay_path.is_file():
+        return config
+    overlay = json.loads(overlay_path.read_text(encoding='utf-8'))
+    unknown = set(overlay) - OVERLAY_KEYS
+    if unknown:
+        raise ValueError(f'本机覆盖含未支持的键：{sorted(unknown)}；仅允许 {sorted(OVERLAY_KEYS)}')
+    config.setdefault('projects', {}).update(overlay.get('projects') or {})
+    skills = config.setdefault('skills', [])
+    index = {entry['name']: position for position, entry in enumerate(skills)}
+    for entry in overlay.get('skills') or []:
+        name = entry.get('name')
+        if not name:
+            raise ValueError('本机覆盖的 skills 条目缺少 name')
+        if name in index:
+            skills[index[name]] = entry
+        else:
+            index[name] = len(skills)
+            skills.append(entry)
+    return config
 
 
 def main():
@@ -500,7 +615,7 @@ def main():
                         help='managed=只查登记表内技能（默认）；all=并查未登记的发现目录条目')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
-    config = json.loads((args.config or repo/'inventory/skill-policy.json').read_text())
+    config = load_config(args.config or repo/'inventory/skill-policy.json')
     if args.mode == 'cn':
         return cn_guard(config, scope=args.cn_scope, report=args.report)
     manager = Manager(repo, config, apply=args.mode == 'apply')
@@ -513,7 +628,7 @@ def main():
     result = dict(mode=args.mode, counts=counts, backup=str(manager.backup_root), changes=rows, final=final)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n')
+        args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(counts, ensure_ascii=False))
     for row in final:
         if row['status'] in {'CONFLICT', 'MISSING', 'UNMANAGED'}:

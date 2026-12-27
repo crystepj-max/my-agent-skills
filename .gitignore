@@ -12,6 +12,9 @@ review.html
 .skill-sync-backups/
 reports/
 
+# 本机覆盖：机器独有的项目路径与项目级技能，入口由 scripts/manage-skills.py 叠加
+inventory/skill-policy.local.json
+
 # 打包产物：由 tools/build_install_all.py 生成，进库只会产生无意义的二进制 diff
 *.tar.gz
 
