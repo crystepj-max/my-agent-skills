@@ -39,7 +39,6 @@ BERK_NAMES = {
     'thesis-drift', 'thesis-tracker', 'wechat-article', 'news-pulse',
 }
 EXPLICIT = {
-    'agnes-ai-generation-skill': 'https://github.com/Yacey/agnes-ai-generation-skill',
     'beautiful-html-templates': 'https://github.com/zarazhangrui/beautiful-html-templates',
     'eli5': 'https://github.com/Companion-Inc/feynman',
     'frontend-slides': 'https://github.com/zarazhangrui/frontend-slides',

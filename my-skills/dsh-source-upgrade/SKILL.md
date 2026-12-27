@@ -86,54 +86,83 @@ agent_created: true
 
 ## Windows 源码升级实战参考（历史线索，非当前事实）
 
-> 本节汇总 Windows（NB07）历次从源码升级 DSH 的实测细节，供按当前证据取用。所有版本号、路径、端口、Node/pnpm 版本、启动参数均为**历史线索，不是当前环境事实**：每次执行前仍须按上文「每次执行前的现状核对」从目标仓库文档、CLI、锁文件与运行状态重新确认。不得因旧例中的错误就批量清理、覆盖工作树或套用固定版本。
+> 本节汇总 Windows（NB07 / Chris-WinNB）历次从源码安装/升级 DSH 的实测细节（2026-09 ~ 2026-12-06），承接资料库 doc 的「源码运行」步骤；目标通常是三入口 `--version` 一致 + 真实 LLM e2e + `dsh web` 可用。所有版本号、路径、端口、Node/pnpm 版本、启动参数与耗时均为**历史线索，不是当前环境事实**：每次执行前仍须按上文「每次执行前的现状核对」从目标仓库文档、CLI、锁文件与运行状态重新确认。不得因旧例中的错误就批量清理、覆盖工作树或套用固定版本；下文涉及删除旧树、卸载软件、关闭 safe-delete 或放行沙箱的操作，均须先确认属于用户明确授权的目标范围。
 >
-> 最新一条完整实战记录与逐项验证结果见 `D:/workspace/_dsh-artifacts-2026-12-06/DSH升级报告-0.2.3-alpha.4.md`（0.2.3-alpha.2 → 0.2.3-alpha.4）。
+> 历史产物索引（执行前先核实路径是否仍存在）：
+> - 0.2.3-alpha.2 → 0.2.3-alpha.4 完整报告：`D:/workspace/_dsh-artifacts-2026-12-06/DSH升级报告-0.2.3-alpha.4.md`（含概览/基线/步骤/验证/新发现/产物/回滚/瑕疵 8 节），同目录日志：`build.log`、`pnpm-install.log`、`prepare-runtime.log`、`desktop-launch.log`。
+> - 桌面直启脚本参考：`D:/workspace/_dsh-artifacts-2026-10-29/desktop-launch.sh`（设 `DSH_HOME`、`DSH_DESKTOP_PRIMARY_RUNTIME_DIR`、`--user-data-dir`，跳过 dev.ts 直接跑 electron）；CRLF 启动 bat 参考：`D:/workspace/_dsh-artifacts-2026-12-06/launch-desktop-0.2.3-alpha.4.bat`。
 
 ### 环境硬约束（该机历史结论）
 
-1. **pnpm 必须 10.x**。仓库 lock 过的 `pnpm@11.7.0` / `11.28.5` 在本机触发 isolated 链接回归：`node_modules` 顶层依赖只剩空目录、`require` 失败。修法是把工作树 `packageManager` 改为 `10.34.5`（本地适配；lockfileVersion 9.0 在 10/11 共用，reformat 良性）。改完先 `pnpm --version` 确认未被 re-exec 回 11.x。
-2. **safe-delete 拦截真实删除**：bash `rm/unlink/rmdir` 被转发到回收站守卫，Python `os.remove` 抛 `OSError 0x78`。需要真实删除时设 `CODEBUDDY_SAFE_DELETE_ENABLED=0 CODEBUDDY_SAFE_DELETE_BIN_DIR=`。
-3. **沙箱代理强制出口**：GitHub git 协议被墙，`api.github.com`/`codeload`/`gh-proxy.com` 可达；git clone 失败就改 tarball。
-4. **构建前清空 `NODE_OPTIONS`**：注入的 `--require` shim 会污染 dist 缓存导致产物不更新。
+1. **pnpm 必须 10.x**（可交叉参考 `windows-pnpm-link-diagnosis` skill）。仓库锁过的 `pnpm@11.7.0` / `11.28.5`（以及 11.27 / 12.4.1）在本机触发 isolated 链接回归：`node_modules` 顶层依赖只剩空目录（如 `node_modules/@deepseek-ai` 为空）、`require` 失败；而 pnpm 会按仓库 `packageManager` 字段把全局 10.34.5 **re-exec 回 11.x**。**修法：把工作树 `packageManager` 改为 `10.34.5`**（本地适配；lockfileVersion 9.0 在 10/11 共用，reformat 良性）。改完先 `pnpm --version` 确认未被 re-exec 回 11.x。
+2. **safe-delete 拦截真实删除**：WorkBuddy bash `rm/unlink/rmdir` 被转发到回收站守卫二进制（本机甚至改写为坏路径 `/rm`，见下文旧树清理）；Python `os.remove` 进回收站抛 `OSError 0x78`。需要真实删除时设 `CODEBUDDY_SAFE_DELETE_ENABLED=0 CODEBUDDY_SAFE_DELETE_BIN_DIR=`，Python 脚本加载时读同一环境变量即走真实删除。
+3. **沙箱代理强制出口**（`sandbox-cli.exe`）：GitHub git 协议被墙；`api.github.com`、`cnb.cool`、`codeload` 可达（gh-proxy 亦可用，见下）。git clone 失败就改 tarball。
+4. **构建前清空 `NODE_OPTIONS`**：WorkBuddy 注入的 `--require` node 语言 shim 会污染 dist 缓存导致产物不更新。
 
 ### 快速路径（0.2.3-alpha.4+，2026-12-06 实测）
 
 ```sh
-# 0) 确认上游版本
+# 0) 准备 artifacts 目录，确认上游版本
 curl -s "https://api.github.com/repos/deepseek-ai/deepseek-harness/releases?per_page=8" | jq -r '.[].tag_name'
 
-# 1) 下载（gh-proxy 单连接；慢再上多连接分片）
+# 1) 下载（先试 gh-proxy 单连接；慢再上多连接分片）
 curl -L -o dsh-v<tag>.tar.gz "https://gh-proxy.com/https://github.com/deepseek-ai/deepseek-harness/archive/refs/tags/dsh-v<tag>.tar.gz"
 
-# 2) 解包：Python tarfile 默认模式 + 逐文件 chmod（不可用 filter='data'）
-# 3) 暂存 .desktop-build → 旧树整体 mv 到 D:/_dsh-old-tree-<date>/ → cp -r 新树 → 改 packageManager → 移回 .desktop-build
+# 2) 解包：Python tarfile 默认模式 + 逐文件 chmod（不可用 filter='data'！）
+# 3) 暂存 .desktop-build → 旧树整体 mv 到 D:/_dsh-old-tree-<date>/ → cp -r 新树 → 改 packageManager 为 10.34.5 → 移回 .desktop-build
 # 4) 依赖 + 补丁
 NODE_OPTIONS= pnpm install --ignore-scripts --prefer-offline --network-concurrency 16 --registry=https://registry.npmmirror.com
+# 打 unconfig-core@7.5.0 findUp 补丁（见下文）
+
 # 5) 构建 + 三入口校验
 NODE_OPTIONS= CODEBUDDY_SAFE_DELETE_ENABLED=0 CODEBUDDY_SAFE_DELETE_BIN_DIR= pnpm run build
+
 # 6) 桌面：恢复 electron 二进制（从缓存 zip）→ prepare runtime（新版 CLI 必带参数）
 pnpm run prepare:primary-runtime --target win-x64 --output apps/desktop/.desktop-build/targets/win-x64/runtime --cache apps/desktop/.desktop-build/downloads
-# 7) 启动（受管后台任务，env -u ELECTRON_RUN_AS_NODE，见下）
+
+# 7) 启动（受管后台任务，env -u ELECTRON_RUN_AS_NODE，见下文桌面端启动）
 ```
 
-### 取源码、替换工作树
+### 取源码、替换工作树与 git 化
 
-- tarball 优先 gh-proxy：`https://gh-proxy.com/https://github.com/deepseek-ai/deepseek-harness/archive/refs/tags/<tag>.tar.gz`（12-06 实测 51.8MB/63s，820KB/s，不支持 Range）；codeload 备选。若只有几 KB/s 再上多连接分片。先用 Releases API 确认目标 tag。
-- 解包用 Python `tarfile` **默认 `extractall` 模式** + 逐文件 `chmod` 清只读位。⚠️ 不要用 `filter='data'`：Windows 上 `.claude/skills` 符号链接会让 `realpath` 报 `WinError 123`。
-- 干净替换优先「整体挪走」而非逐文件删除：先把 `apps/desktop/.desktop-build` 移到 artifacts 暂存，再把旧树顶层整体 `mv` 到独立回滚目录（保留 `.git`/`.workbuddy`），`cp -r --no-preserve=mode,ownership`，最后移回 `.desktop-build`。旧树留作回滚，确认稳定后再按项目政策清理。
+- **下载源选择**：先试 gh-proxy 单连接：`https://gh-proxy.com/https://github.com/deepseek-ai/deepseek-harness/archive/refs/tags/<tag>.tar.gz`（12-06 实测 51.8MB/63s，820KB/s，chunked 不支持 Range、无 `Content-Range`）。若只有几 KB/s，再按 10-30 记录上多连接分片（见下文 10-30 补充）。codeload 备选：`https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/<tag>`。先用 Releases API 确认目标 tag。
+- **解包**：用 Python `tarfile` **默认 `extractall` 模式** + 逐文件 `chmod` 清 Windows 只读位（否则后续写入报 `PermissionError`）。⚠️ 不要用 `filter='data'`：Windows 上 `.claude/skills` 符号链接会让 `realpath` 报 `OSError: [WinError 123]`，整个解包失败。
+- **干净替换优先「整体挪走」而非逐文件删除**：先把 `apps/desktop/.desktop-build`（历史约 426M）移到 artifacts 暂存，再把旧树顶层整体 `mv` 到独立回滚目录 `D:/_dsh-old-tree-<date>/`（保留 `.git`/`.workbuddy`；或 `for e in $(ls -A | grep -v -E '^(\.git|\.workbuddy)$'); do mv "$e" old-tree/; done` 同盘 rename），再 `cp -r --no-preserve=mode,ownership "$SRC/." .`（或 `src/. repo/`），最后移回 `.desktop-build`。不要 `find -exec rm`（safe-delete 批量门禁 >100 项会中止）；Python `shutil.rmtree` 删 node_modules 等大目录在本机曾卡死 10+ min（日志因块缓冲始终 0 字节）。新源码无旧 `lib/` 产物，构建通常不会命中 EPERM 覆盖写。
+- **`cp -r` 与 `git status` 的耗时错觉**：`cp -r` 约 16k 文件需 ~8 min（`apps`、`docs` 后段才出现，别误判卡住）；首次 `git add -A` 后 `git status` 极慢（全树重算索引），构建内部的 `git status` 可能阻塞数分钟，属正常。
 
-### 依赖与补丁
+#### git 化（让 build 读得到 HEAD）
+
+- tarball 解包若无 `.git`，`scripts/client-build-environment.ts` 调 `git rev-parse HEAD` 会报 status 128。
+- 临时绕过用 `DSH_CLIENT_COMMIT_HASH` 环境变量；永久方案 `git init` + 提交源码（commit 大，放后台跑，加 `git -c diff.renames=false -c status.renameLimit=1 commit` 避免前台超时）。
+
+### 依赖安装（pnpm install）与 unconfig-core 补丁
+
+常用快速安装（在线）：
 
 ```
-pnpm install --ignore-scripts --prefer-offline --network-concurrency 16 --registry=https://registry.npmmirror.com
+NODE_OPTIONS= pnpm install --ignore-scripts --prefer-offline --network-concurrency 16 --registry=https://registry.npmmirror.com
 ```
 
-- **必须 `--ignore-scripts`**：esbuild postinstall 经沙箱 `spawnSync cmd.exe` 报 `EBUSY` 中断安装。
-- 验证 workspace 链接：`ls apps/cli/node_modules/@deepseek-ai | wc -l` 应 >0。
-- `unconfig-core@7.5.0/dist/index.mjs` 第 18 行 Windows findUp 补丁（每次重装必打）：`while (current && current !== stopAt)` → `while (current && resolve(current) !== resolve(stopAt))`（`resolve` 已 import）。
+网络差时的备选参数（10-30 记录）：`pnpm install --ignore-scripts --network-concurrency 4 --fetch-timeout 120000 --fetch-retries 1`。
 
-### 构建与三入口校验
+- **必须 `--ignore-scripts`**：esbuild 的 postinstall 经沙箱 `spawnSync cmd.exe` 报 `EBUSY` → `ELIFECYCLE` 退出码 1 中断整个安装（链接阶段前）。esbuild 原生二进制包 `@esbuild/win32-x64` 已在 store，跳过安全。
+- **可选原生包非致命错误**：3 个可选原生包（libreoffice-kit / claude-agent-sdk / codex 的 win32-x64）经代理 `error (23)` 失败但 optional/非致命，`--fetch-retries 1` 让其快速跳过而非长时间重试。
+- **不要用 `--offline` 除非确认 store 完整**：缺 `@testing-library/dom@10.4.2` 之类会 `ERR_PNPM_NO_OFFLINE_TARBALL` 硬中止。在线 + `--ignore-scripts` 最稳。
+- **验证 workspace 链接恢复**：`ls apps/cli/node_modules/@deepseek-ai | wc -l` 应 >0（从根目录 resolve 失败是正常的，workspace 包链进消费包）。
+- **安装耗时参考（10-30）**：`--prefer-offline --network-concurrency 16` 下 367 个 workspace，resolved 1725 / reused 1333 / added 1406，耗时 18m37s；镜像解析阶段会长时间停在 `resolved 190`（大 metadata 文档），不是卡死。
+
+**`unconfig-core` 补丁（每次重装必打）**：`node_modules/.pnpm/unconfig-core@7.5.0/node_modules/unconfig-core/dist/index.mjs` 第 18 行（findUp 循环）：
+
+```js
+// 改前（Windows 上 current 与 stopAt 分隔符/根格式不一致 → 永不匹配 → 配置定位错）
+while (current && current !== stopAt) {
+// 改后
+while (current && resolve(current) !== resolve(stopAt)) {
+```
+
+`resolve` 已 import。仅 ESM 单文件，无 CJS 需同步。
+
+### 构建、EPERM 定位与三入口校验
 
 ```
 NODE_OPTIONS= CODEBUDDY_SAFE_DELETE_ENABLED=0 CODEBUDDY_SAFE_DELETE_BIN_DIR= pnpm run build
@@ -142,24 +171,150 @@ node apps/cli/lib/bin.js --version                    # ENTRY2（需 build）
 node --import tsx/esm apps/cli/src/bin.ts --version    # ENTRY3（源码免 build）
 ```
 
-三入口须一致输出目标版本。若 tsc 增量覆盖写既有 `.js.map` 报 EPERM，是覆盖写而非沙箱：删该包 `lib/` 后干净重建（如 `packages/client/connection/lib`）。构建末尾 `writeClientBuildRecord` 写客户端构建记录，`dsh web` 靠它定位资源。
+- **三入口**须一致输出目标版本（如 `0.2.0-rc.2`）。
+- **`.js.map` EPERM 根因与处置演进**：tsc 增量覆盖写既有 `.js.map`/`.js` 报 EPERM 是覆盖写既有产物而非新建目录被拒。早期粗粒度做法是删全仓 `lib/`/`dist/`/`build/`（走 safe-delete 关闭 + 放行沙箱，NTFS 删除慢可后台跑）后干净重建；10-30 已精确定位根因并改为**只删冲突包的 `lib/`**——如 `packages/client/connection` 同时有 `tsconfig.host.json` 与 `tsconfig.client.json` 编译到同一个 `lib/`，host 先写出 `lib/types/*.js`（或报 `TS5033 Could not write file .../lib/types/api-path.js: EPERM`），client 端覆盖同名产物被拒（只有 `.js`/`.js.map` 失败，`.d.ts` 成功；单跑 `ts.sys.writeFile`、`tsc -p` 都不报错）。解法：`rm -rf packages/client/connection/lib` 后 `tsc -b packages/client/connection/tsconfig.json` 验证可写，再整体 `pnpm run build` 即 9 门禁全绿，**不必删全仓 lib**。12-06 全新源码树无旧 `lib/`，未出现 EPERM，**不必预删 lib**。
+- **增量重跑耗时参考（10-30）**：native 3s / host compiler 2s / host aggregate check 31s / Host bundle 105s / Desktop 6s / client 1.9s / Client bundle 47s / client check 80s / Web 40s。
+- 构建末尾 `writeClientBuildRecord` 写客户端构建记录，`dsh web` 靠它定位资源；record 未写则网页资源缺失。
+- 工具链 EPERM 若疑似沙箱拦截覆盖写，先确认目标包与文件，只对具体路径放行处理，不扩大到整仓。
 
-### 网页入口
+### 网页入口与真实 LLM e2e
 
-`pnpm dsh web` 后台启动，捕获 token，用 `curl` 验证 HTTP 303，在内置预览打开 `http://127.0.0.1:3080/?token=...`。真实 LLM e2e 需 `DEEPSEEK_API_KEY`（根 `.env` 或环境变量），通常由用户自操作，不得把 key 写入命令、报告或日志。
+- `pnpm dsh web` 后台启动，捕获 token，用 `curl` 验证 HTTP 303，在内置预览打开 `http://127.0.0.1:3080/?token=...`。
+- **首次启动较慢（10-30）**：约 2.5 min 才打印 token URL；正常日志会打印 `[llm-deepseek-api-key] model listing ... loaded 2 model(s)`（`curl` 返回 **303** 即正常）。
+- 用 `( cmd & )` 起的进程会随 shell 退出被杀，**必须**用受管后台任务（`run_in_background=true`）启动。
+- 真实 LLM e2e 需 `DEEPSEEK_API_KEY`（根 `.env` 或环境变量），通常由用户自操作，不得把 key 写入命令、报告或日志。
 
-### 桌面端：确认、准备与直启
+### 桌面端：架构确认、运行时准备与从源码直启
 
-- `apps/desktop/` = `@deepseek-ai/dsh-desktop`（Electron 44 + vite + React）；`apps/desktop-host/` = `@deepseek-ai/dsh-desktop-host`（Node 宿主进程）。构建产物：`apps/desktop/lib/main.js` + `preload-*.cjs`、`apps/desktop-host/lib/index.js`。CLI 的 `desktop` profile 由 Electron App 独占管理。
-- **`--ignore-scripts` 后 electron 无二进制**：从缓存 zip 解压到 `apps/desktop/node_modules/electron/dist/`，并写 `../path.txt` 为 `electron.exe`。
-- **新版 `prepare:primary-runtime` 必须显式传参**（旧版无参自动）：`--target win-x64 --output <父目录> --cache <下载缓存目录>`；脚本自行在 output 下建 `primary-runtime/`。装配前先用 `lock.json` 的 16 个 sha256 与 `.desktop-build/downloads/` 比对，missing=0 可离线完成。校验 `runtime.json` 的 `desktopVersion`。
-- **从源码树直启（绕过 dev.ts）**：本机 `spawnSync/execFileSync` 全局 EBUSY，`dev.ts` 的同步探针必挂，故直接跑 electron。用受管后台任务（不要 `( cmd & )`，会随 shell 退出被杀），`env -u ELECTRON_RUN_AS_NODE`，加 `--no-sandbox --disable-gpu --disable-gpu-compositing --disable-software-rasterizer`，并设 `DSH_HOME`、`DSH_DESKTOP_PRIMARY_RUNTIME_DIR`、`--user-data-dir`。启动脚本 bat 必须 CRLF（LF-only 会被 cmd.exe 吞字符）。
-- **验收**：`tasklist | grep -i electron` 有多个进程；`curl -s http://127.0.0.1:9222/json` 有 `dsh-app://app/` 页面；用 `ws` 发 CDP `Runtime.evaluate` 读 `document.body.innerText`，应见版本串、工作区列表与真实会话（若只看到 `Loading plugins…`，等 40–60s 再读）。
-- **已知瑕疵**：非打包运行时打印 `No handler registered for 'dsh-desktop:mandatory-status'`、CSP warning、标题显示「DSH 本地构建」、版本串带 `-dirty`（本地适配所致），均不影响主界面。长时间运行偶发 `[connection] connection lost`，重启即可。
+- **包与产物结构（0.2.0+）**：`apps/desktop/` = `@deepseek-ai/dsh-desktop`（Electron desktop shell；历史版本 `electron@^44` + `electron-builder` + `@electron/notarize` + `koffi`(原生 FFI) + `sharp` + `vite` + React，版本对齐）；`apps/desktop-host/` = `@deepseek-ai/dsh-desktop-host`（Private Node-mode host process，Electron 内 Node 宿主进程）。
+- **根脚本与构建管线（历史线索）**：`build:desktop` / `dev:desktop` / `start:desktop` / `prepare:desktop` / `package:desktop:win:x64` / `package:desktop:mac:arm64|x64` / `upload:*`。桌面随主构建打包：`build:lib:host` 内含 `pnpm --filter @deepseek-ai/dsh-desktop run bundle`，tsconfig 纳入桌面源码。验证产物：`apps/desktop/lib/main.js` + 多个 `preload-*.cjs`、`apps/desktop-host/lib/index.js`。
+- **CLI 与桌面 profile 关系**：CLI 预留 `desktop` 专属 profile（`apps/cli/src/args.ts` 历史第 84 行：`profile "desktop" is managed exclusively by the Electron application`；`plugin.ts` 的 `requireDesktopProfile` 要求先由桌面 App 初始化 profile）。装好的桌面应用（`AppData\Local\Programs\DeepSeek Harness`）与源码树是两套东西；源码升级后桌面壳仍是旧版，要让桌面端跑新代码用源码构建 + 直接起 electron，**不要**指望 `pnpm start:desktop` 一把过。
+
+#### 恢复 electron 二进制与准备 primary-runtime
+
+1. **`--ignore-scripts` 后 electron 无二进制，先从缓存 zip 恢复**：解压到 `apps/desktop/node_modules/electron/dist/`，并写 `../path.txt` 内容为 `electron.exe`。12-06 示例（zip 路径为历史路径）：
+
+```sh
+python -c "import zipfile; zipfile.ZipFile('D:/workspace/_dsh-artifacts-2026-11-28/electron-v44.11.5-win32-x64.zip').extractall('apps/desktop/node_modules/electron/dist')"
+echo electron.exe > apps/desktop/node_modules/electron/path.txt
+```
+
+2. **缓存完整性预检**（避免 prepare 中途下载）：读 `scripts/primary-runtime/lock.json`，收集 `targets[win-x64].nodeSha256` / `pythonSha256` / `wheels[].sha256` + 顶层 `wheels` / `pythonPackages` 中所有 64 位 hex（16 个必需哈希），与 `.desktop-build/downloads/` 文件名比对，`missing` 应为 0（缓存键是 sha256，下载文件校验后按 `<sha256>` 命名放进该目录）。12-06 本次 16 个全命中，3m37s 离线装配完成。
+3. **离线缓存下载镜像参考（11-03 / 12-06）**：
+   - Node zip：`https://nodejs.org/dist/v24.21.0/node-v24.21.0-win-x64.zip`（37,618,919 B）→ 镜像 `https://npmmirror.com/mirrors/node/v24.21.0/...`（运行时版本按当前 `lock.json`，历史曾用 24.22.3）。
+   - Python standalone（如 python-build-standalone 包，原估 22,980,728 B、实际 21,980,728 B）→ `https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download/20260901/...`。
+   - 13 个 PyPI wheel（numpy/pandas/pillow/lxml/openpyxl/python-docx/pptx/xlsxwriter/tzdata/dateutil/six/et_xmlfile/typing_extensions）→ 把 `files.pythonhosted.org` 换成 `pypi.tuna.tsinghua.edu.cn`（路径一致）。
+4. **新版 `prepare:primary-runtime` 必须显式传参**（旧版无参自动；不传参会报 `Error: Usage: ... --target <win-x64|...> --output <directory> [--cache <directory>]` 并退出 1）：
+
+```sh
+pnpm run prepare:primary-runtime \
+  --target win-x64 \
+  --output apps/desktop/.desktop-build/targets/win-x64/runtime \
+  --cache apps/desktop/.desktop-build/downloads
+```
+
+`--output` 是**父目录**（脚本自行在其下创建 `primary-runtime/`），`--cache` 指向已有 sha256 缓存目录。注意 `preparePrimaryRuntime` 在桌面启动流程中每次启动都会重跑（历史约 15–25 min，缓存命中约 3–4 min）。校验 `runtime.json` 的 `desktopVersion`：
+
+```sh
+node -e "console.log(require('./apps/desktop/.desktop-build/targets/win-x64/runtime/primary-runtime/runtime.json').desktopVersion)"
+```
+
+命中离线装配完成标志（12-06 输出）：`No broken requirements found. / Office runtime versions and document round trips passed.`
+
+#### 从源码树直启 Electron（绕过 dev.ts）
+
+- **为什么绕过 `dev.ts`**：本机 `spawnSync/execFileSync` 可能全局 EBUSY（连 `node.exe`、`cmd.exe` 都失败，async `spawn` 正常）。`apps/desktop/scripts/dev.ts`（历史 `:111` / `:131`）用 `execFileSync` 同步探针取 electron 内嵌 Node 版本 → 必挂，故不指望 `pnpm start:desktop` / `pnpm dev:desktop`。备选临时改法（若确需走 dev.ts）：临时改为 `process.env.DSH_DESKTOP_NODE_VERSION ?? execFileSync(...)` 并设 `DSH_DESKTOP_NODE_VERSION=24.21.0`，用完 `git checkout` 还原；首选仍是直接跑 electron。
+- **三个必踩的坑**：
+  1. `spawnSync/execFileSync` EBUSY（见上）。
+  2. `ELECTRON_RUN_AS_NODE=1` 残留在环境 → electron 以纯 node 启动，报 `bad option: --remote-debugging-port=9222 / --user-data-dir=...`；启动前必须 `env -u ELECTRON_RUN_AS_NODE`（另建议 `NODE_OPTIONS=`）。
+  3. 本机无 GPU 加速 → GPU/renderer 崩溃（`exit_code=-1073741819`、`Desktop renderer exited: crashed`）；必须加 `--no-sandbox --disable-gpu --disable-gpu-compositing --disable-software-rasterizer`。
+- **用受管后台任务（`run_in_background=true`）启动**，不要 `( cmd & )`，传全 env。12-06 实测成功最小命令（所有路径均为历史线索）：
+
+```sh
+cd D:/workspace/deepseek-harness-master/apps/desktop
+env -u ELECTRON_RUN_AS_NODE NODE_OPTIONS= \
+  DSH_HOME="C:/Users/22487/.dsh" \
+  DSH_DESKTOP_PRIMARY_RUNTIME_DIR="D:/workspace/deepseek-harness-master/apps/desktop/.desktop-build/targets/win-x64/runtime/primary-runtime" \
+  DSH_DESKTOP_HOST_INSPECT_PORT=9230 ELECTRON_ENABLE_LOGGING=1 \
+  ./node_modules/electron/dist/electron.exe \
+    --no-sandbox --disable-gpu --disable-gpu-compositing --disable-software-rasterizer \
+    --remote-debugging-port=9222 \
+    --user-data-dir="D:/workspace/deepseek-harness-master/apps/desktop/.desktop-build/development/electron-user-data" \
+    "D:/workspace/deepseek-harness-master/apps/desktop"
+```
+
+- 也可走启动脚本 bat（**必须 CRLF**；LF-only 会被 cmd.exe 吞字符），但优先从工具侧用受管后台任务直启，无需用户双击 bat。
+
+#### CDP 验收与已知瑕疵
+
+- **进程验收**：`tasklist | grep -i electron` 有多个进程（12-06 为 7 个）。
+- **CDP 验收**（替代 `dsh web` 303，确认界面真加载）：`curl -s http://127.0.0.1:9222/json` 取 `page` 的 `webSocketDebuggerUrl`，用 `ws` 库发 `Runtime.evaluate` 读 `document.body.innerText.slice(0,2500)`。期待看到：标题「DSH 本地构建」、版本串如 `0.2.3-alpha.4-...-dirty`、工作区列表、真实会话与模型额度。若只看到 `Loading plugins…`，等 40–60s 再读。
+- **已知瑕疵**：非打包运行时打印 `No handler registered for 'dsh-desktop:mandatory-status'`、CSP warning、窗口标题显示「DSH 本地构建」、版本串带 `-dirty`（本地适配所致），均不影响主界面与内置服务（`dsh web: http://127.0.0.1:<port>/?token=...` 返回 303）。长时间运行偶发 `[connection] connection lost`，重启即可。
 
 ### 日志与复现
 
-每步把输出重定向到 `D:/workspace/_dsh-artifacts-<YYYY-MM-DD>/` 下独立 `*.log`（install/build/prepare/launch 分开），便于回看与复现。诊断脚本也存该目录。
+每步把输出重定向到 `D:/workspace/_dsh-artifacts-<YYYY-MM-DD>/` 下独立 `*.log`（install/build/prepare/commit/launch 分开），便于回看与复现。诊断脚本（解包脚本、缓存预检脚本等）也存该目录。
+
+### 2026-10-30 专项补充（0.2.0-rc.2 → 0.2.1-rc.4，历史观察）
+
+#### 网络：codeload 限速与多连接分片
+
+- 10-30 现象：codeload 34.8MB 包只有 ~4KB/s（要 2h+）；npmjs ~40KB/s；npmmirror ~65KB/s。
+- 解法：多连接分片下载（单连接被限速，8 连接聚合可达 ~190KB/s，34.8MB 约 15 min）。用 `gh-proxy.com` 前缀镜像，先 `curl -r 0-0 -D -` 拿 `Content-Range` 总长，再 8 段并行 + 断点续传 + 拼装 + `tarfile` 校验。脚本模板（历史路径）：`D:/workspace/_dsh-artifacts-<date>/dl_parallel.sh`。
+- 其它镜像 10-30 实测：ghfast.top 36KB/s、ghproxy.net 1.7KB/s；ghproxy.cc / gh.llkk.cc / ghp.ci / hub.gitmirror 当时不可用。12-06 复测 gh-proxy 单连接已达 820KB/s，故**先试单连接，慢再分片**。
+
+#### 沙箱写策略（10-30 严格 vs 12-06 宽松，以实测为准）
+
+- 10-30 观察到本机沙箱为「新建文件放行；覆盖 / 改名 / 删除既有文件一律 EPERM」：`writeFileSync`、`open(p,'w')`、`mv`、`Move-Item`、`[IO.File]::Open` 甚至 append 均被拒。
+- 若复现该策略：改 `package.json` 的 `packageManager`、覆盖构建产物等须放行沙箱（`dangerouslyDisableSandbox`）执行；且**后台任务（`run_in_background=true`）当时拿不到放行**，需前台发起（超时自动转后台仍保持放行）。当时验证 `find` 速率 ~37 files/s（放行与否一样 → 慢是磁盘/AV 不是沙箱）。
+- **12-06 复测差异**：默认沙箱下 `mv .desktop-build`、Edit 改 `package.json` 均成功（10-30 的 EPERM 未复现）。**因此先直接试，失败再申请放行**，不要预设沙箱一定拦截或一定放行。
+
+#### lefthook pre-commit 在 Windows 上被符号链接卡死
+
+- `.claude/skills`（以及 `vendor/CLAUDE.md`）在仓库里是 mode 120000 符号链接；Python tarfile 解出来的是文件型 `<SYMLINK>`（`dir` 显示 `<SYMLINK>` 而非 `<SYMLINKD>`），lefthook 展开 `{staged_files}` 时 `CreateFile` 报 `Access is denied`，6 个 hook 全部 skip 并让 commit 失败。
+- 当时该链接用 `del`、`rmdir`、`os.unlink` 均报拒绝访问，`realpath` 也 EPERM。
+- 结论：本地提交可用 `LEFTHOOK=0 git commit ...` 并在汇报里说明原因；要真正跑钩子需开发者模式/管理员下重建目录型符号链接，或改仓库布局。
+
+### 旧树批量清理实测与 2026-10-30 误删事故护栏
+
+> 以下是特定日期的清理案例记录，涉及批量 `rd /s /q` 和关闭删除保护，**只用于理解风险与护栏，不作为可直接套用的默认清理脚本**。清理前必须核实目标绝对路径、用户授权与回滚副本。
+
+- **当时 bash `rm` 的异常表现**：被 safe-delete 转发器改写成 `/rm`，报 `bash.exe: line 1: /rm: No such file or directory`（exit 127）。
+- **当时可用命令 `cmd //c "rd /s /q <相对路径>"`**：绝对路径走 Git Bash 会被 MSYS 改写出错（报「无效开关 - workspace」），先 `cd` 到父目录再用相对路径。
+- **整树一次 `rd /s /q` 会卡**：旧树里 `packages/*/*/node_modules` 是 pnpm 链接（当时 277 个），加上 `apps/desktop/.desktop-build` 里的打包 Python 运行时（上万小文件）。当时拆成「逐包目录」删除：枚举 `old-tree/packages/*/*` 每个单独 `rd /s /q`、10 路并行、失败记 LEFT 再补一轮。
+- **速率参考**：删除吞吐约 5s/包（399 个包约 25–35 min）；`node_modules`（多为链接）约 2 min；`apps/web` 约 5 min；`.desktop-build`（Python runtime + tzdata）单独 5–10 min。
+- **长路径与 EDR/DLP 锁文件**：`.../runtime/primary-runtime/dependencies/python/tcl/tcl8.6/tzdata/America` 已接近 260 字符；需要 `\\?\D:\...` 前缀时写进 `.bat`（别在 bash 里拼）。曾有单文件 `packages/client/ui-attachment/lib/types/FileCard.d.ts`（1020 B）被系统策略锁死——`del /f`、`ren`、`[IO.File]::Delete`、停掉 `dsh web` 后重试乃至 `[IO.File]::Open(...,'None')` 均「拒绝访问」，判断为 EDR/DLP 级保护而非句柄占用（句柄占用会随进程退出释放）；此类情况留着如实上报（或重启/管理员身份再处理，仍不行需 IT 豁免），不要为一个文件反复重试拖时间。当时收尾口径为 `find old-tree -mindepth 1` 只剩少数空壳目录即可视为完成。
+
+#### ⚠️ 事故记录：清理时误伤工作树（2026-10-30）
+
+- **事故**：清 `old-tree` 过程中，仓库工作树的 1576 个跟踪文件（`packages/*` 源码、`native/*`）连同部分 `node_modules` 包内容被删，CLI 报 `Cannot find module .../dsh-app-boot/lib/index.js`。
+- **已验证恢复顺序**：
+  1. `git restore .`（从升级提交拉回全部跟踪文件；`git status` 归零即成功）
+  2. `pnpm install --ignore-scripts --force --prefer-offline --network-concurrency 16 --registry=https://registry.npmmirror.com`（历史约 33 min；**必须 `--force`**，否则 pnpm 认为虚拟 store 完好、不会补被清空的包，如 `typescript@6.0.3`）
+  3. `pnpm run build`（当时 9 门禁全 PASS）
+  4. 三入口 + `packages/*/*/lib` 数量核对（当时正常为 343 个）
+- **必须遵守的护栏**：
+  - **待删目录先移到 `%TEMP%` 或独立卷/独立路径**，绝不与工作区同前缀或嵌在工作区父级；
+  - 删除前后各跑一次 `git -C <repo> status --porcelain | wc -l`，数量变化立即停手；
+  - 不要在同一时段同时跑「批量删除」和「构建/安装」。
+- 当时疑似诱因组合：bash `rm` 被 safe-delete 改写坏（`/rm: No such file`）、`cmd //c` 路径被 MSYS 改写（「无效开关 - workspace」）、WorkBuddy 每 15 分钟起一次无命令行的宿主脚本作业（当时记录为 `powershell.exe`）。根因未完全锁定，故以上护栏优先级高于任何清理速度技巧。
+
+### 2026-11-04 Windows 附带经验
+
+- **`.bat` 必须 CRLF**：Write 工具生成的 bat 是 LF-only，`cmd.exe` 会吞字符（报 `'SKTOP_...'`、`'datetimeLOG"'` 之类乱码），表现为「双击一闪而过」。生成后统一转 CRLF：
+
+  ```python
+  open(p, 'wb').write(s.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
+  ```
+
+- **NSIS 静默卸载**：`cmd //c "Uninstall ...exe" /currentuser /S` 在沙箱里曾返回 0 但没真删文件；用 PowerShell `Start-Process -FilePath <卸载器> -ArgumentList @('/currentuser','/S') -Wait -PassThru` 才真正生效。**卸载前先备份 `~/.dsh` 与 `%APPDATA%\@deepseek-ai\dsh-desktop`**，并确认属于用户明确要求卸载的目标。
+- **`reg.exe` 程序黑名单**：属 WorkBuddy 客户端设置（设置 → 安全中心 → 沙箱安全 → 命令安全 → 禁止名单），不是 Windows 菜单；拦截弹窗右上角「查看拦截规则」可直达。用户自己双击 bat 不受该沙箱限制。**整条复合命令只要含被拦程序就整体被拒**（连前面的 `tasklist` 都不执行）——诊断命令要拆开单独跑。
+
+### 2026-12-06 与旧记录差异复核（0.2.3-alpha.2 → 0.2.3-alpha.4）
+
+- **Node engines 宽容度**：当时全局 node `24.19.0` 低于仓库 engines `^24.22.3` 仅 WARN，构建 10/10 全绿 → 纯构建不必强切 Node；但桌面运行时仍按 `lock.json` 用目标版本。
+- **gh-proxy 速度**：单连接 820KB/s，10-30 的 4KB/s 未复现。
+- **EPERM 与沙箱**：全新源码树未预删 `lib/` 无 EPERM；默认沙箱下 `mv` 与 `Edit` 成功。均印证「先小步实测当前环境，再决定是否启用绕过手段」。
 
 ## 重启已运行实例
 

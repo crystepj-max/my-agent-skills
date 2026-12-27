@@ -18,11 +18,18 @@
     "source_agent_record": "/Users/chris/Documents/Codex/2026-10-13/user-skills-instruction-review/optimization-handoff/first-party-adopted-result.json"
   },
   "files": {
-    "SKILL.md": "3e891def16c8485e86e703663fcd6fd1f245c597483ba9c83115a4b567b7619a"
+    "SKILL.md": "21b8154c7fab78787f085dc6473f90fbb53e29a4d983ce0fb2b13ce2f394c001"
   },
   "validation": {
     "final_candidate_sha256": "02c89d3cc40004f36da5bd80b8c34a6fbcfbc91e572b8017d15e33fb1c574639",
     "candidate_matches_formal_source": true,
     "scope": "静态规则与结构审阅；未执行真实 DSH 服务、LLM、Git 远端、凭据业务或 workspace 清理。"
-  }
+  },
+  "updates": [
+    {
+      "date": "2026-12-26",
+      "change": "合并本机 .workbuddy 旧副本独有的 Windows 实战段落（git 化、pnpm 安装细节、unconfig 补丁代码、10-30 网络/沙箱/EPERM/lefthook/旧树清理与误删事故护栏、11-03 桌面直启与运行时镜像、11-04 bat/NSIS/reg.exe、12-06 启动命令与差异复核），随后将 .workbuddy 入口统一为指向仓库维护源的链接。",
+      "skill_md_sha256": "21b8154c7fab78787f085dc6473f90fbb53e29a4d983ce0fb2b13ce2f394c001"
+    }
+  ]
 }
