@@ -277,6 +277,11 @@ wss.on('connection', (ws, req) => {
         );
         const bodyBuf = Buffer.from(msg.body || '', 'base64');
         const statusCode = msg.statusCode ?? 502;
+        // HTML 入口页禁止浏览器/代理缓存：DSH 升级后 rev 会变，手机缓存旧 HTML 会加载旧 rev 导致打不开。
+        const respContentType = String(headers['content-type'] ?? '').toLowerCase();
+        if (respContentType.includes('text/html') && !headers['cache-control']) {
+          headers['cache-control'] = 'no-store';
+        }
         // 空 200 多为上游异常/连接中断产物，加 no-store 防止 Cloudflare 缓存毒化
         if (statusCode === 200 && bodyBuf.length === 0) {
           headers['cache-control'] = 'no-store';

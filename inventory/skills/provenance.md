@@ -29,7 +29,6 @@
 | `baoyu-image-gen` | `project:presentations/.agents/skills/baoyu-image-gen` | [登记来源链接](https://github.com/JimLiu/baoyu-skills#baoyu-image-gen)；来源说明：原 SKILL.md 的 homepage 指向 JimLiu/baoyu-skills；inventory/skills/descriptions-zh.md 将来源列为平台内置。并存记录，不推断安装来源。 | 见出处/作者线索；固定版本与获取日期未登记 |
 | `baoyu-infographic` | `project:presentations/.agents/skills/baoyu-infographic` | [登记来源链接](https://github.com/JimLiu/baoyu-skills#baoyu-infographic)；来源说明：原 SKILL.md 的 homepage 指向 JimLiu/baoyu-skills；inventory/skills/descriptions-zh.md 将来源列为平台内置。并存记录，不推断安装来源。 | 见出处/作者线索；固定版本与获取日期未登记 |
 | `bottleneck-hunter` | `project:investments/codex-skills/bottleneck-hunter` | [登记来源链接](https://github.com/xbtlin/ai-berkshire) | 见出处/作者线索；固定版本与获取日期未登记 |
-| `ccbaga-network` | `my-skills/ccbaga-network` | 2026-11-18 按用户要求安装；已确认上游 [liseami/CCBaga](https://github.com/liseami/CCBaga/tree/main/skills/ccbaga-network)（MIT，作者 liseami），全套 10 个文件与固定提交 `b07f571` 一致 | 固定 commit `b07f57131a38b3a27850ea183e7fed786ec46023`，上游提交日 2026-10-28，本地获取日 2026-11-18 |
 | `clashx-openai-sse-debug` | `my-skills/clashx-openai-sse-debug` | 按确认结果：无可靠第三方参考源，作为第一方维护 | 无已确认外部参考 |
 | `cnb-git` | `my-skills/cnb-git` | 来源尚未确证；登记维护源不构成原创声明 | 未确证外部参考版本 |
 | `code-review` | `my-skills/code-review` | 已确认：mattpocock/skills · skills/engineering/code-review | 固定 commit、上游提交日期及本地获取日期未登记 |
@@ -173,7 +172,6 @@
 | `baoyu-image-gen` | 未记录 | 未记录 |
 | `baoyu-infographic` | 未记录 | 未记录 |
 | `bottleneck-hunter` | 未记录 | 未记录 |
-| `ccbaga-network` | 2026-11-18（本仓入档） | 上游固定提交 `b07f571` 提交日 2026-10-28；本仓入档与本地译述 2026-11-18 |
 | `clashx-openai-sse-debug` | 未记录 | 未记录 |
 | `cnb-git` | 2026-09-16 | 2026-09-16 |
 | `code-review` | 未记录 | 未记录 |

@@ -146,18 +146,6 @@
       ]
     },
     {
-      "name": "ccbaga-network",
-      "state": "active",
-      "scope": "global",
-      "source": "my-skills/ccbaga-network",
-      "origin": "third-party",
-      "upstream": "https://github.com/liseami/CCBaga/tree/main/skills/ccbaga-network",
-      "note": "2026-11-18 按用户要求从上游 liseami/CCBaga（提交 b07f571，MIT，10 个文件全套）安装；传入 description 译为中文，正文保持英文原文。安全审查：食谱式部署脚本仅对已获明确授权的 Debian 主机运行；安装本身只授权本地安装与离线测试，购买与远端部署均另需授权；无遥测、无凭据外传、无远程内容 eval。脚本不读取 SKILL.md，翻译 description 不影响完整性校验。",
-      "accepted_fingerprints": [
-        "20e166ac3a45febdbdd983726d3a96ef735807e6bdc87cd9f031901aee854e44"
-      ]
-    },
-    {
       "name": "code-review",
       "state": "active",
       "scope": "global",
@@ -266,7 +254,8 @@
       "source": "my-skills/dsh-bridge-custom-tunnel",
       "origin": "first-party",
       "accepted_fingerprints": [
-        "7c550e6dc2ef615647e52c39b455d519dfe9c9887d04ada492ccfefb47ad9ec5"
+        "7c550e6dc2ef615647e52c39b455d519dfe9c9887d04ada492ccfefb47ad9ec5",
+        "79a1f36193f763398312f6d2c90379f5885a7db08748f7b4b852af7ec2605d60"
       ]
     },
     {
@@ -1401,7 +1390,8 @@
       "source": "my-skills/lark-shared",
       "origin": "first-party",
       "accepted_fingerprints": [
-        "d881dd0e17903b57aaa79375e6e69c70c3400dc31da75c4f5523be128701aa72"
+        "d881dd0e17903b57aaa79375e6e69c70c3400dc31da75c4f5523be128701aa72",
+        "b99eb069f5eb2b61dfe7fd11ddf01d4729ee003578fca08a3952e26efe8f1a75"
       ]
     },
     {

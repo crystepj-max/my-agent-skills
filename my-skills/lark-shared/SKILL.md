@@ -35,6 +35,15 @@ metadata:
 5. **文件路径只接受相对路径**：`--file`、`--output`、`--output-dir`、`@file` 等路径参数只接受 cwd 下的相对路径，传绝对路径会报 `unsafe file path`。数据输入（`@file`、大 JSON）优先用 stdin 传入，避免路径和转义问题。
 
 
+## 多应用 / 多租户诊断
+
+本机可同时配置多个 lark-cli profile（不同组织各一个 app）。回答「这是哪个组织的文档/机器人」类问题前：
+
+1. **分清两个互不相干的凭证来源**：Hermes 网关绑定的 app 和 lark-cli 的 active profile 是两套独立配置——可分属不同租户，只查其一就下结论会答错组织。
+2. `lark-cli profile list` 看全部 profile，`lark-cli profile use <appId>` 切换；切换是全局的，做完要说明当前停在哪个。
+3. 查租户身份：`lark-cli api GET /open-apis/tenant/v2/tenant/query --as bot`。缺 `tenant:tenant:readonly` scope 时改用间接证据：`/open-apis/bot/v3/info` 的 `app_name`、`/open-apis/im/v1/chats` 的群名。同一用户在不同 app 下 open_id 不同，**不能**靠对比 open_id 判断是否同租户。
+4. `drive files list --as bot` 只列 **bot 自己云空间**（app 自建文件）；返回空 ≠ 组织里没有文档。组织内容常在知识库：`wiki +space-list` → `wiki +node-list --space-id <id>` 枚举，节点用 `obj_token` 直接 `docs +fetch` 读。
+
 ## Reference 强触发索引
 
 命中任一触发条件时，若当前上下文尚未包含适用于当前 CLI 版本的对应 reference 内容，须在执行下一步前用宿主可用的文件读取方式查看；已有匹配版本可直接复用，不依赖特定 `Read` 工具。命中多条时按表中顺序处理，同一 reference 在本次操作中只需读取一次。

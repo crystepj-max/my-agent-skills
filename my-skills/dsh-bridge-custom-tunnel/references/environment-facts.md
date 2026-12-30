@@ -85,6 +85,11 @@
 - 桌面插件目录改动需重启桌面应用后才加载；重启会改变插件 rev，手机旧页面会报 `Failed to load plugins`，重新开标签页即可。
 
 
+### 2026-12-27：DSH 0.4.0-alpha.1 升级后核查
+- DSH 升级到 0.4.0-alpha.1（PID 40318），0.13 小时后自检 rev 签名 4fc40f49248b 与当前页面一致，预检 hit=114 new=0 fail=0；公网认证 200、WebSocket `/api/remote.mux` 101、无头 Chrome 手机视口可完整渲染工作区。
+- 服务端 `server.mjs` 新增：`content-type: text/html` 且无 `cache-control` 时补 `cache-control: no-store`，避免升级换 rev 后手机缓存旧入口 HTML 继续请求旧插件包；备份 `.bak-before-html-nostore-20261227`，重启后客户端自动重连 clients=1。
+- 手机若仍打不开，优先排查旧标签/旧 HTML 缓存与认证 Cookie：新开标签或无痕窗口打开桥接面板中最新完整 `?auth=` 链接。
+
 ### 2026-12-24：DSH 退出/重启/升级自检与预热改造
 - 新增 LaunchAgent `io.github.chris.dsh-restart-selfcheck`（每 20 秒轮询，安装脚本 `scripts/install-selfcheck-macos.sh`，脚本 `~/.dsh/dsh-bridge/dsh-restart-selfcheck.mjs`）。只有 DSH 3082 从不可达恢复、监听 PID 变化或插件 rev 签名变化时触发完整自检：等隧道 ready → 检查/重打 tunnel-client 补丁 → 预热当前 rev → 经代理验证公网入口 401/302/200 与 `/healthz clients>=1`。
 - 自检状态/日志：`~/.dsh/dsh-bridge/selfcheck-state.json`、`selfcheck.log`、`selfcheck.stderr.log`。首次失败会保留 `pendingRestart=true` 并在后续 20 秒周期重试；成功后写入 rev/PID。自检先重打补丁再等隧道（避免升级覆盖补丁后一直等不到 ready 而死循环）；`repatchPendingRestart=true` 表示文件已修好、等下次 DSH 重启加载；锁文件按 PID 存活判断，自动清理 kickstart/bootout 留下的死锁。实测 `pendingRestart=true` 触发成功：`ok rev=4ee93efb98d1 urls=119 tunnel=ready patch=ok prewarm=hit=116 new=0 fail=0 elapsed=25.3s public=root=401 clients=1`。
