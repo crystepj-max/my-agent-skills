@@ -14,11 +14,11 @@
 
 ## 登记概况
 
-共 **146** 项：第一方维护 **129** 项，第三方来源 **17** 项。
+共 **144** 项：第一方维护 **127** 项，第三方来源 **17** 项。
 
 | 状态 | 数量 |
 |---|---:|
-| 启用 | 125 |
+| 启用 | 123 |
 | 迁移中 | 1 |
 | 仅参考 | 12 |
 | 已退役 | 8 |
@@ -26,7 +26,7 @@
 | 使用范围 | 数量 |
 |---|---:|
 | `gawain` | 2 |
-| `global` | 104 |
+| `global` | 102 |
 | `investments` | 20 |
 | `presentations` | 20 |
 
@@ -46,10 +46,8 @@
 | `beautiful-html-templates` | 第三方来源 | 仅参考 | `presentations` | `project:presentations/.agent-assets/presentations/beautiful-html-templates` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `bottleneck-hunter` | 第一方维护 | 启用 | `investments` | `project:investments/codex-skills/bottleneck-hunter` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `ccbaga-network` | 第三方来源 | 启用 | `global` | `my-skills/ccbaga-network` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
-| `chatgpt-web-bridge` | 第一方维护 | 启用 | `global` | `my-skills/chatgpt-web-bridge` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `clashx-openai-sse-debug` | 第一方维护 | 启用 | `global` | `my-skills/clashx-openai-sse-debug` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `cnb-git` | 第一方维护 | 启用 | `global` | `my-skills/cnb-git` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
-| `cnb-push` | 第一方维护 | 启用 | `global` | `my-skills/cnb-push` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `code-review` | 第一方维护 | 启用 | `global` | `my-skills/code-review` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `codebase-design` | 第一方维护 | 启用 | `global` | `my-skills/codebase-design` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |
 | `codex-bridge-chatgpt` | 第三方来源 | 已退役 | `global` | `~/.local/share/agent-skills/retired/codex-bridge-chatgpt` | [描述](skills/descriptions-zh.md) | [来源](skills/provenance.md) |

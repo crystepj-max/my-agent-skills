@@ -34,7 +34,7 @@
 #   clone <组织/仓库> [目录]              克隆（自动带凭据）
 #   pull  [目录] [远端分支] [--remote <远端>] 拉取上游远端分支（不猜远端或分支）
 #   fetch [目录] [--remote <远端>]            拉取但不合并；默认使用当前分支上游
-#   push  [目录] [--all|--tags]           推送（委托 cnb-push.sh）
+#   push  [目录] [--all|--tags]           推送（委托内置 cnb-push.sh）
 #   branches <组织/仓库>                  分支列表（自动全量，不受默认 10 条限制）
 #   branch-create <组织/仓库> <名> --from <基点>
 #   branch-delete <组织/仓库> <名>
@@ -256,13 +256,12 @@ fetch|pull)
   fi
   ;;
 
-# ══════════════ 推送（委托给 cnb-push）══════════════
+# ══════════════ 推送（委托内置 cnb-push.sh）══════════════
 push)
-  # 委托给已验证的 cnb-push.sh（内置代理/重试/护栏），避免两套逻辑分叉
+  # 委托给同目录已验证的 cnb-push.sh（内置代理/重试/护栏），避免两套逻辑分叉
   HERE="$(cd "$(dirname "$0")" && pwd)"
   PUSHER="${HERE}/cnb-push.sh"
-  [ -f "$PUSHER" ] || PUSHER="$HOME/.agents/skills/cnb-push/scripts/cnb-push.sh"
-  [ -f "$PUSHER" ] || die "找不到 cnb-push.sh"
+  [ -f "$PUSHER" ] || die "找不到内置 cnb-push.sh：${PUSHER}"
   exec bash "$PUSHER" "$@"
   ;;
 

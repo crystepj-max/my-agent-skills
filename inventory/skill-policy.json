@@ -122,17 +122,6 @@
       ]
     },
     {
-      "name": "chatgpt-web-bridge",
-      "state": "active",
-      "scope": "global",
-      "source": "my-skills/chatgpt-web-bridge",
-      "origin": "first-party",
-      "note": "通用 ChatGPT 网页桥接：通道优先级 codex-in-app-browser → user-chrome（已登录 Chrome 会话）→ host-browser-use；支持 reasoning 与 image 两类任务合同；启用需通过 automation-consent 同意门。派生自原 codex-bridge-chatgpt（已退役），合同与安全护栏同源。",
-      "accepted_fingerprints": [
-        "e6fb66f295060c452e8c53d871ce23a55e6f5e59d425a712b0cfb6c725556a05"
-      ]
-    },
-    {
       "name": "clashx-openai-sse-debug",
       "state": "active",
       "scope": "global",
@@ -152,19 +141,8 @@
       "accepted_fingerprints": [
         "bbef8092ec0e90b87326a8099cc2ab88b91ad1f792265ce450b34caa7b167a2c",
         "037ccb2df8307824cb504052faf309cf0ba78fa97b3a740d647c406236c9d986",
-        "5ec0993d1bbb52807515425f759668be946dcfa14164cba87eb53369b12c53e0"
-      ]
-    },
-    {
-      "name": "cnb-push",
-      "state": "active",
-      "scope": "global",
-      "source": "my-skills/cnb-push",
-      "origin": "first-party",
-      "note": "CNB 推送封装；区分现有仓更新与首次上传，--all/--set-default 按其实际影响范围授权并复用既有授权。",
-      "accepted_fingerprints": [
-        "5ebecc5e1ff85c944372bba78d30aa977c183eda1bd8ee1a500eb16cdb21d55c",
-        "064e1be3f5ed31f68ce3d11a3eb9a47313328dd82a8ca13909b76aa136f6431a"
+        "5ec0993d1bbb52807515425f759668be946dcfa14164cba87eb53369b12c53e0",
+        "071864698d220211e9e8b859fffc0775f952cb5f50c25e5d52deb35654e6f138"
       ]
     },
     {

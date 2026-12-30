@@ -31,7 +31,7 @@ bash $S fetch /path/to/repo --remote cnb
 # 克隆
 bash $S clone chris.ai/my-agent-skills
 
-# 推送（委托 cnb-push.sh）
+# 推送（委托内置 cnb-push.sh）
 bash $S push /path/to/repo --all
 
 # 分支
@@ -175,4 +175,4 @@ iKuuuVPN 的 TUN fake-ip 会把 `cnb.cool` 解析成 `198.18.x`：
 
 ## 相关
 
-- 仅推送场景可用精简版 `cnb-push`（本 skill 的 `push` 子命令会委托它）
+- 推送能力已内置为 `scripts/cnb-push.sh`，`push` 子命令直接调用它，不再依赖独立的 `cnb-push` 技能。
